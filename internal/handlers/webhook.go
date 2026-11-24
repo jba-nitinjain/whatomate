@@ -707,11 +707,7 @@ func (a *App) processMessageEcho(phoneNumberID string, msg IncomingTextMessage) 
 		return
 	}
 
-	// Store BSUID if provided and not already set
-	if msg.FromUserID != "" && contact.BSUID != msg.FromUserID {
-		a.DB.Model(contact).Update("bs_uid", msg.FromUserID)
-		contact.BSUID = msg.FromUserID
-	}
+	a.storeContactBSUID(contact, msg.FromUserID)
 
 	// Get message content - handle text and media
 	extracted := a.extractMessageContent(context.Background(), msg, account)
