@@ -18,6 +18,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"github.com/valyala/fasthttp"
+	"github.com/zerodha/fastglue"
 )
 
 // fakeOAuthProvider stands up an httptest server that simulates a "custom" OIDC
@@ -641,4 +642,140 @@ func TestApp_CallbackSSO_DisabledExistingUserRejected(t *testing.T) {
 	assert.Contains(t, loc, "Account+is+disabled")
 	// No cookies set when account is disabled.
 	assert.Empty(t, testutil.GetResponseCookie(req, "whm_access"))
+}
+
+// runSSOCallback stores a state for org/custom and runs the callback.
+func runSSOCallback(t *testing.T, app *handlers.App, orgID uuid.UUID, nonce string) *fastglue.Request {
+	t.Helper()
+	state := handlers.SSOState{
+		OrgID: orgID.String(), Provider: "custom", Nonce: nonce, ExpiresAt: time.Now().Add(5 * time.Minute),
+	}
+	stored, _ := json.Marshal(state)
+	require.NoError(t, app.Redis.Set(context.Background(), "sso:state:"+nonce, stored, 5*time.Minute).Err())
+
+	req := testutil.NewGETRequest(t)
+	testutil.SetPathParam(req, "provider", "custom")
+	testutil.SetQueryParam(req, "code", "c")
+	testutil.SetQueryParam(req, "state", nonce)
+	require.NoError(t, app.CallbackSSO(req))
+	return req
+}
+
+// An org's SSO provider must not sign in a user who belongs to another org,
+// even when the provider asserts that user's email.
+func TestApp_CallbackSSO_UserFromAnotherOrgRejected(t *testing.T) {
+	app := newSSOApp(t)
+	fake := newFakeOAuth(t)
+	email := testutil.UniqueEmail("sso-other-org")
+	fake.UserEmail = email
+
+	attackerOrg := testutil.CreateTestOrganization(t, app.DB)
+	victimOrg := testutil.CreateTestOrganization(t, app.DB)
+	createCustomSSOProvider(t, app, attackerOrg.ID, fake, func(p *models.SSOProvider) {
+		p.AllowAutoCreate = true
+	})
+	victim := testutil.CreateTestUser(t, app.DB, victimOrg.ID, testutil.WithEmail(email))
+
+	req := runSSOCallback(t, app, attackerOrg.ID, "other-org-nonce")
+
+	loc := string(req.RequestCtx.Response.Header.Peek("Location"))
+	assert.Contains(t, loc, "sso_error=")
+	assert.Empty(t, testutil.GetResponseCookie(req, "whm_access"))
+	assert.Empty(t, testutil.GetResponseCookie(req, "whm_refresh"))
+
+	var refreshed models.User
+	require.NoError(t, app.DB.Where("id = ?", victim.ID).First(&refreshed).Error)
+	assert.Empty(t, refreshed.SSOProvider, "victim's account must not be linked to the other org's provider")
+}
+
+// Being added to an org does not let that org's SSO provider sign the user in:
+// the account belongs to its home org.
+func TestApp_CallbackSSO_MemberWithDifferentHomeOrgRejected(t *testing.T) {
+	app := newSSOApp(t)
+	fake := newFakeOAuth(t)
+	email := testutil.UniqueEmail("sso-member")
+	fake.UserEmail = email
+
+	providerOrg := testutil.CreateTestOrganization(t, app.DB)
+	homeOrg := testutil.CreateTestOrganization(t, app.DB)
+	createCustomSSOProvider(t, app, providerOrg.ID, fake)
+	user := testutil.CreateTestUser(t, app.DB, homeOrg.ID, testutil.WithEmail(email))
+	require.NoError(t, app.DB.Create(&models.UserOrganization{
+		UserID: user.ID, OrganizationID: providerOrg.ID,
+	}).Error)
+
+	req := runSSOCallback(t, app, providerOrg.ID, "member-nonce")
+
+	assert.Contains(t, string(req.RequestCtx.Response.Header.Peek("Location")), "sso_error=")
+	assert.Empty(t, testutil.GetResponseCookie(req, "whm_access"))
+}
+
+// Super admins reach every org, so no single org's IdP may vouch for them.
+func TestApp_CallbackSSO_SuperAdminRejected(t *testing.T) {
+	app := newSSOApp(t)
+	fake := newFakeOAuth(t)
+	email := testutil.UniqueEmail("sso-super")
+	fake.UserEmail = email
+
+	org := testutil.CreateTestOrganization(t, app.DB)
+	createCustomSSOProvider(t, app, org.ID, fake)
+	testutil.CreateTestUser(t, app.DB, org.ID, testutil.WithEmail(email), testutil.WithSuperAdmin())
+
+	req := runSSOCallback(t, app, org.ID, "super-admin-nonce")
+
+	assert.Contains(t, string(req.RequestCtx.Response.Header.Peek("Location")), "sso_error=")
+	assert.Empty(t, testutil.GetResponseCookie(req, "whm_access"))
+}
+
+// --- SSO settings permission checks ---
+
+func TestApp_SSOSettings_RequirePermissions(t *testing.T) {
+	app := newSSOApp(t)
+	org := testutil.CreateTestOrganization(t, app.DB)
+	require.NoError(t, app.DB.Create(&models.SSOProvider{
+		BaseModel: models.BaseModel{ID: uuid.New()}, OrganizationID: org.ID, Provider: "google",
+		ClientID: "id", ClientSecret: "s", IsEnabled: true,
+	}).Error)
+
+	// Default agent permissions: nothing under settings.sso.
+	agentRole := testutil.CreateTestRoleWithKeys(t, app.DB, org.ID, "agent", []string{"chat:read", "accounts:read"})
+	agent := testutil.CreateTestUser(t, app.DB, org.ID, testutil.WithRoleID(&agentRole.ID))
+	readerRole := testutil.CreateTestRoleWithKeys(t, app.DB, org.ID, "sso-reader", []string{"settings.sso:read"})
+	reader := testutil.CreateTestUser(t, app.DB, org.ID, testutil.WithRoleID(&readerRole.ID))
+
+	t.Run("get forbidden without settings.sso:read", func(t *testing.T) {
+		req := testutil.NewGETRequest(t)
+		testutil.SetAuthContext(req, org.ID, agent.ID)
+		require.NoError(t, app.GetSSOSettings(req))
+		assert.Equal(t, fasthttp.StatusForbidden, testutil.GetResponseStatusCode(req))
+	})
+
+	t.Run("get allowed with settings.sso:read", func(t *testing.T) {
+		req := testutil.NewGETRequest(t)
+		testutil.SetAuthContext(req, org.ID, reader.ID)
+		require.NoError(t, app.GetSSOSettings(req))
+		assert.Equal(t, fasthttp.StatusOK, testutil.GetResponseStatusCode(req))
+	})
+
+	for name, user := range map[string]*models.User{"agent": agent, "reader": reader} {
+		t.Run("update forbidden for "+name, func(t *testing.T) {
+			req := testutil.NewJSONRequest(t, map[string]any{"client_id": "x", "client_secret": "y", "is_enabled": true})
+			testutil.SetAuthContext(req, org.ID, user.ID)
+			testutil.SetPathParam(req, "provider", "github")
+			require.NoError(t, app.UpdateSSOProvider(req))
+			assert.Equal(t, fasthttp.StatusForbidden, testutil.GetResponseStatusCode(req))
+		})
+
+		t.Run("delete forbidden for "+name, func(t *testing.T) {
+			req := testutil.NewRequest(t)
+			testutil.SetAuthContext(req, org.ID, user.ID)
+			testutil.SetPathParam(req, "provider", "google")
+			require.NoError(t, app.DeleteSSOProvider(req))
+			assert.Equal(t, fasthttp.StatusForbidden, testutil.GetResponseStatusCode(req))
+		})
+	}
+
+	var count int64
+	app.DB.Model(&models.SSOProvider{}).Where("organization_id = ?", org.ID).Count(&count)
+	assert.Equal(t, int64(1), count, "forbidden calls must not change SSO providers")
 }
