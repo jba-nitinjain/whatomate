@@ -257,6 +257,11 @@ func DefaultPermissions() []Permission {
 		{Resource: ResourceCatalogs, Action: ActionWrite, Description: "Create catalogs and add or edit products"},
 		{Resource: ResourceCatalogs, Action: ActionDelete, Description: "Delete catalogs and products"},
 		{Resource: ResourceCatalogs, Action: ActionSync, Description: "Sync catalogs from Meta"},
+
+		// CRM Pipelines (ext_crm)
+		{Resource: "crm.pipelines", Action: ActionRead, Description: "View CRM pipelines and deals"},
+		{Resource: "crm.pipelines", Action: ActionWrite, Description: "Create and update CRM pipelines and deals"},
+		{Resource: "crm.pipelines", Action: ActionDelete, Description: "Delete CRM pipelines and deals"},
 	}
 }
 

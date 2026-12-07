@@ -15,6 +15,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/nikyjain/whatomate/internal/contactutil"
+	"github.com/nikyjain/whatomate/internal/ext_crm"
 	"github.com/nikyjain/whatomate/internal/models"
 	"github.com/nikyjain/whatomate/pkg/whatsapp"
 )
@@ -2527,6 +2528,7 @@ func (a *App) saveIncomingMessage(account *models.WhatsAppAccount, contact *mode
 		a.Log.Error("Failed to save incoming message", "error", err)
 		return nil
 	}
+	ext_crm.OnInboundMessage(contact.OrganizationID, contact.ID)
 
 	// Opt-in (ChatbotSettings.MarkBotHandledAsRead, default off): if the
 	// chatbot will handle this conversation (enabled + no active agent

@@ -1,5 +1,6 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
+import { crmRoutes } from '@/views/extensions/crm/routes'
 
 // Permission-based route meta type
 declare module 'vue-router' {
@@ -16,6 +17,7 @@ const normalizedBasePath = basePath.endsWith('/') ? basePath : basePath + '/'
 const router = createRouter({
   history: createWebHistory(normalizedBasePath),
   routes: [
+    ...crmRoutes,
     {
       path: '/login',
       name: 'login',

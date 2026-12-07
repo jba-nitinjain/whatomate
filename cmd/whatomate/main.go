@@ -15,6 +15,7 @@ import (
 	"github.com/nikyjain/whatomate/internal/calling"
 	"github.com/nikyjain/whatomate/internal/config"
 	"github.com/nikyjain/whatomate/internal/database"
+	"github.com/nikyjain/whatomate/internal/ext_crm"
 	"github.com/nikyjain/whatomate/internal/frontend"
 	"github.com/nikyjain/whatomate/internal/handlers"
 	"github.com/nikyjain/whatomate/internal/mcp"
@@ -851,6 +852,10 @@ func setupRoutes(g *fastglue.Fastglue, app *handlers.App, lo logf.Logger, basePa
 	g.DELETE("/api/campaigns/{id}/recipients/{recipientId}", app.DeleteCampaignRecipient)
 	g.POST("/api/campaigns/{id}/media", app.UploadCampaignMedia)
 	g.GET("/api/campaigns/{id}/media", app.ServeCampaignMedia)
+
+	// Manual CRM Extension
+	_ = ext_crm.AutoMigrate(db)
+	ext_crm.Register(g, db, log.Logger, app.RequireAuth, app.RequireAnyPermission)
 
 	// Chatbot Settings
 	g.GET("/api/chatbot/settings", app.GetChatbotSettings)
