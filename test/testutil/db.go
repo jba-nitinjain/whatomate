@@ -138,6 +138,12 @@ func runMigrations(db *gorm.DB) error {
 		&models.CallPermission{},
 		// Audit
 		&models.AuditLog{},
+		// CRM
+		&models.CRMPipeline{},
+		&models.CRMPipelineStage{},
+		&models.CRMDeal{},
+		&models.CRMSettings{},
+		&models.CRMCampaignRule{},
 		// MCP connector
 		&models.MCPOAuthClient{},
 		&models.MCPGrant{},
@@ -149,6 +155,12 @@ func runMigrations(db *gorm.DB) error {
 // Uses TRUNCATE CASCADE to handle foreign key constraints properly.
 func cleanupTables(db *gorm.DB) {
 	tables := []string{
+		// CRM tables
+		"crm_deals",
+		"crm_campaign_rules",
+		"crm_settings",
+		"crm_pipeline_stages",
+		"crm_pipelines",
 		// Lead Ads tables
 		"leads",
 		"lead_form_mappings",
@@ -211,6 +223,11 @@ func cleanupTables(db *gorm.DB) {
 // TruncateTables truncates all tables (PostgreSQL only, faster than DELETE).
 func TruncateTables(db *gorm.DB) {
 	tables := []string{
+		"crm_deals",
+		"crm_campaign_rules",
+		"crm_settings",
+		"crm_pipeline_stages",
+		"crm_pipelines",
 		"widgets",
 		"catalog_products",
 		"catalogs",

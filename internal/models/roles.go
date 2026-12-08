@@ -88,6 +88,7 @@ const (
 	ResourceAuditLogs               = "audit_logs"
 	ResourceLeadAds                 = "lead_ads"
 	ResourceCatalogs                = "catalogs"
+	ResourceCRM                     = "crm"
 )
 
 // PermissionAction constants for available actions
@@ -258,10 +259,10 @@ func DefaultPermissions() []Permission {
 		{Resource: ResourceCatalogs, Action: ActionDelete, Description: "Delete catalogs and products"},
 		{Resource: ResourceCatalogs, Action: ActionSync, Description: "Sync catalogs from Meta"},
 
-		// CRM Pipelines (ext_crm)
-		{Resource: "crm.pipelines", Action: ActionRead, Description: "View CRM pipelines and deals"},
-		{Resource: "crm.pipelines", Action: ActionWrite, Description: "Create and update CRM pipelines and deals"},
-		{Resource: "crm.pipelines", Action: ActionDelete, Description: "Delete CRM pipelines and deals"},
+		// CRM pipelines
+		{Resource: ResourceCRM, Action: ActionRead, Description: "View CRM pipelines and deals"},
+		{Resource: ResourceCRM, Action: ActionWrite, Description: "Create and edit pipelines, deals and CRM rules"},
+		{Resource: ResourceCRM, Action: ActionDelete, Description: "Delete pipelines, deals and CRM rules"},
 	}
 }
 

@@ -49,6 +49,9 @@ type App struct {
 	S3Client *storage.S3Client
 	// wg tracks background goroutines for graceful shutdown
 	wg sync.WaitGroup
+	// CRM reply-tracking queue, started on first use (crm_events.go)
+	crmOnce  sync.Once
+	crmQueue chan crmEvent
 }
 
 // WaitForBackgroundTasks blocks until all background goroutines complete.
@@ -278,16 +281,6 @@ func (a *App) requireAuth(r *fastglue.Request, resource, action string) (orgID, 
 		return uuid.Nil, uuid.Nil, errEnvelopeSent
 	}
 	return orgID, userID, nil
-}
-
-// RequireAuth is the exported permission-check adapter for extension packages.
-func (a *App) RequireAuth(r *fastglue.Request, resource, action string) (uuid.UUID, uuid.UUID, error) {
-	return a.requireAuth(r, resource, action)
-}
-
-// RequireAnyPermission is the exported any-permission adapter for extension packages.
-func (a *App) RequireAnyPermission(r *fastglue.Request, pairs ...[2]string) (uuid.UUID, uuid.UUID, error) {
-	return a.requireAnyPermission(r, pairs...)
 }
 
 // decodeRequest decodes a JSON request body into the provided struct.

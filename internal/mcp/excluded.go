@@ -27,7 +27,6 @@ var ExcludedRoutes = []ExcludedRoute{
 	{"*", "/api/me/password", "an AI app must never change the user's password"},
 	{"*", "/api/embedded-signup/config", "public Embedded Signup bootstrap, no data"},
 	{"*", "/api/oauth/*", "MCP OAuth consent stays human-only"},
-	{"*", "/api/ext/crm/*", "Manual CRM extension routes"},
 	{"POST", "/api/api-keys", apiKeysOutliveReason},
 	{"PUT", "/api/api-keys/{id}", apiKeysOutliveReason},
 	{"*", "/public/*", "public media links, not API"},

@@ -15,7 +15,6 @@ import (
 	"github.com/nikyjain/whatomate/internal/calling"
 	"github.com/nikyjain/whatomate/internal/config"
 	"github.com/nikyjain/whatomate/internal/database"
-	"github.com/nikyjain/whatomate/internal/ext_crm"
 	"github.com/nikyjain/whatomate/internal/frontend"
 	"github.com/nikyjain/whatomate/internal/handlers"
 	"github.com/nikyjain/whatomate/internal/mcp"
@@ -853,10 +852,6 @@ func setupRoutes(g *fastglue.Fastglue, app *handlers.App, lo logf.Logger, basePa
 	g.POST("/api/campaigns/{id}/media", app.UploadCampaignMedia)
 	g.GET("/api/campaigns/{id}/media", app.ServeCampaignMedia)
 
-	// Manual CRM Extension
-	_ = ext_crm.AutoMigrate(db)
-	ext_crm.Register(g, db, log.Logger, app.RequireAuth, app.RequireAnyPermission)
-
 	// Chatbot Settings
 	g.GET("/api/chatbot/settings", app.GetChatbotSettings)
 	g.PUT("/api/chatbot/settings", app.UpdateChatbotSettings)
@@ -1010,6 +1005,26 @@ func setupRoutes(g *fastglue.Fastglue, app *handlers.App, lo logf.Logger, basePa
 	g.GET("/api/calls/ice-servers", app.GetICEServers)
 
 	// Catalogs
+	// CRM pipelines
+	g.GET("/api/crm/pipelines", app.ListCRMPipelines)
+	g.POST("/api/crm/pipelines", app.CreateCRMPipeline)
+	g.PUT("/api/crm/pipelines/{id}", app.UpdateCRMPipeline)
+	g.DELETE("/api/crm/pipelines/{id}", app.DeleteCRMPipeline)
+	g.PUT("/api/crm/pipelines/{id}/stages", app.ReplaceCRMStages)
+	g.GET("/api/crm/pipelines/{id}/board", app.GetCRMBoard)
+	g.GET("/api/crm/pipelines/{id}/stages/{stageId}/deals", app.ListCRMStageDeals)
+	g.POST("/api/crm/deals", app.CreateCRMDeal)
+	g.GET("/api/crm/deals/{id}", app.GetCRMDeal)
+	g.PUT("/api/crm/deals/{id}", app.UpdateCRMDeal)
+	g.PUT("/api/crm/deals/{id}/move", app.MoveCRMDeal)
+	g.DELETE("/api/crm/deals/{id}", app.DeleteCRMDeal)
+	g.GET("/api/crm/contacts/{id}/deals", app.ListContactCRMDeals)
+	g.GET("/api/crm/settings", app.GetCRMSettings)
+	g.PUT("/api/crm/settings", app.UpdateCRMSettings)
+	g.GET("/api/crm/campaign-rules", app.ListCRMCampaignRules)
+	g.PUT("/api/crm/campaign-rules", app.UpsertCRMCampaignRule)
+	g.DELETE("/api/crm/campaign-rules/{campaignId}", app.DeleteCRMCampaignRule)
+
 	g.GET("/api/catalogs", app.ListCatalogs)
 	g.POST("/api/catalogs", app.CreateCatalog)
 	g.GET("/api/catalogs/{id}", app.GetCatalog)

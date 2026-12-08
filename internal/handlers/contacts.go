@@ -15,7 +15,6 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/nikyjain/whatomate/internal/contactutil"
-	"github.com/nikyjain/whatomate/internal/ext_crm"
 	"github.com/nikyjain/whatomate/internal/models"
 	"github.com/nikyjain/whatomate/internal/utils"
 	"github.com/nikyjain/whatomate/pkg/whatsapp"
@@ -314,7 +313,6 @@ func (a *App) GetContact(r *fastglue.Request) error {
 	if err := query.First(&contact).Error; err != nil {
 		return r.SendErrorEnvelope(fasthttp.StatusNotFound, "Contact not found", nil, "")
 	}
-	ext_crm.OnOutboundMessage(orgID, contactID)
 
 	response := a.buildContactResponse(&contact, orgID)
 
@@ -350,7 +348,6 @@ func (a *App) GetMessages(r *fastglue.Request) error {
 	if err := query.First(&contact).Error; err != nil {
 		return r.SendErrorEnvelope(fasthttp.StatusNotFound, "Contact not found", nil, "")
 	}
-	ext_crm.OnOutboundMessage(orgID, contactID)
 
 	// Pagination parameters
 	limit, _ := strconv.Atoi(string(r.RequestCtx.QueryArgs().Peek("limit")))
@@ -583,7 +580,6 @@ func (a *App) MarkContactRead(r *fastglue.Request) error {
 	if err := query.First(&contact).Error; err != nil {
 		return r.SendErrorEnvelope(fasthttp.StatusNotFound, "Contact not found", nil, "")
 	}
-	ext_crm.OnOutboundMessage(orgID, contactID)
 
 	a.markMessagesAsRead(orgID, contactID, &contact)
 	return r.SendEnvelope(map[string]any{"status": "ok"})
@@ -694,7 +690,6 @@ func (a *App) SendMessage(r *fastglue.Request) error {
 	if err := query.First(&contact).Error; err != nil {
 		return r.SendErrorEnvelope(fasthttp.StatusNotFound, "Contact not found", nil, "")
 	}
-	ext_crm.OnOutboundMessage(orgID, contactID)
 
 	// Get WhatsApp account - prefer request-specified account over contact default
 	accountName := contact.WhatsAppAccount
@@ -948,7 +943,6 @@ func (a *App) SendMediaMessage(r *fastglue.Request) error {
 	if err := query.First(&contact).Error; err != nil {
 		return r.SendErrorEnvelope(fasthttp.StatusNotFound, "Contact not found", nil, "")
 	}
-	ext_crm.OnOutboundMessage(orgID, contactID)
 
 	// Get WhatsApp account - prefer form-specified account over contact default
 	mediaAccountName := contact.WhatsAppAccount
@@ -1090,7 +1084,6 @@ func (a *App) SendReaction(r *fastglue.Request) error {
 	if err := query.First(&contact).Error; err != nil {
 		return r.SendErrorEnvelope(fasthttp.StatusNotFound, "Contact not found", nil, "")
 	}
-	ext_crm.OnOutboundMessage(orgID, contactID)
 
 	// Get message
 	var message models.Message
@@ -1309,7 +1302,6 @@ func (a *App) GetContactSessionData(r *fastglue.Request) error {
 	if err := query.First(&contact).Error; err != nil {
 		return r.SendErrorEnvelope(fasthttp.StatusNotFound, "Contact not found", nil, "")
 	}
-	ext_crm.OnOutboundMessage(orgID, contactID)
 
 	response := ContactSessionDataResponse{
 		SessionData: make(map[string]any),

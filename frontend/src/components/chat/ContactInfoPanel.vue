@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { ref, watch, computed, onMounted } from 'vue'
-import DealSidebarWidget from '@/components/extensions/crm/DealSidebarWidget.vue'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -33,6 +32,7 @@ import { useAuthStore } from '@/stores/auth'
 import { contactsService, type Tag } from '@/services/api'
 import { toast } from 'vue-sonner'
 import type { Contact } from '@/stores/contacts'
+import ContactDealsPanel from '@/components/crm/ContactDealsPanel.vue'
 
 interface PanelFieldConfig {
   key: string
@@ -377,6 +377,9 @@ async function updateContactTags(tags: string[]) {
           </div>
         </div>
 
+        <!-- CRM deals -->
+        <ContactDealsPanel :contact-id="contact.id" :contact-name="contact.profile_name || contact.name || ''" :contact-phone="contact.phone_number" />
+
         <!-- Contact Metadata -->
         <div v-if="hasMetadata" class="space-y-3">
           <!-- General section: top-level primitives -->
@@ -496,7 +499,6 @@ async function updateContactTags(tags: string[]) {
             </div>
           </div>
         </template>
-        <DealSidebarWidget v-if="contact?.id" :contact-id="contact.id" />
       </div>
     </ScrollArea>
   </div>

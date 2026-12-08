@@ -170,6 +170,10 @@ func (a *App) SendOutgoingMessage(ctx context.Context, req OutgoingMessageReques
 		a.Log.Error("Failed to create message", "error", err)
 		return nil, fmt.Errorf("failed to create message: %w", err)
 	}
+	// A person (not a bot or campaign) wrote to the contact: CRM deals now wait on the customer.
+	if opts.SentByUserID != nil && req.Contact != nil {
+		a.crmTrackOutbound(req.Contact.OrganizationID, req.Contact.ID)
+	}
 
 	// 2. Define the send function based on message type
 	sendFn := func(sendCtx context.Context) (string, error) {

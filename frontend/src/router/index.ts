@@ -1,6 +1,5 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
-import { crmRoutes } from '@/views/extensions/crm/routes'
 
 // Permission-based route meta type
 declare module 'vue-router' {
@@ -17,7 +16,6 @@ const normalizedBasePath = basePath.endsWith('/') ? basePath : basePath + '/'
 const router = createRouter({
   history: createWebHistory(normalizedBasePath),
   routes: [
-    ...crmRoutes,
     {
       path: '/login',
       name: 'login',
@@ -80,6 +78,12 @@ const router = createRouter({
           name: 'template-detail',
           component: () => import('@/views/settings/TemplateDetailView.vue'),
           meta: { permission: 'templates' }
+        },
+        {
+          path: 'crm',
+          name: 'crm-pipelines',
+          component: () => import('@/views/crm/PipelinesView.vue'),
+          meta: { permission: 'crm' }
         },
         {
           path: 'catalogs',
@@ -448,6 +452,7 @@ const navigationOrder = [
   { path: '/campaigns', permission: 'campaigns' },
   { path: '/rsvp', permission: 'rsvp' },
   { path: '/leads', permission: 'lead_ads' },
+  { path: '/crm', permission: 'crm' },
   { path: '/calling/logs', permission: 'call_logs', childPaths: [
     { path: '/calling/logs', permission: 'call_logs' },
     { path: '/calling/ivr-flows', permission: 'ivr_flows' },
