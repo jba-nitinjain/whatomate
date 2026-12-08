@@ -1,4 +1,4 @@
-// Package mcp exposes Whatomate to MCP clients (Claude) as a remote MCP server.
+// Package mcp exposes Pushly to MCP clients (Claude) as a remote MCP server.
 //
 // Every authenticated /api route the web UI can call is described by an Entry in
 // the endpoint catalog (catalog_<area>.go files). Tool calls are dispatched

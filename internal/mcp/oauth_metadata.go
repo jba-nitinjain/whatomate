@@ -77,7 +77,7 @@ func (s *Server) ProtectedResourceMetadata(r *fastglue.Request) error {
 		"resource":                 base + "/mcp",
 		"authorization_servers":    []string{base},
 		"bearer_methods_supported": []string{"header"},
-		"resource_name":            "Whatomate",
+		"resource_name":            "Pushly",
 	})
 }
 

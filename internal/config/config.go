@@ -289,7 +289,7 @@ func applyExternalEnvOverrides(cfg *Config) {
 
 func setDefaults(cfg *Config) {
 	if cfg.App.Name == "" {
-		cfg.App.Name = "Whatomate"
+		cfg.App.Name = "Pushly"
 	}
 	if cfg.App.Environment == "" {
 		cfg.App.Environment = "development"

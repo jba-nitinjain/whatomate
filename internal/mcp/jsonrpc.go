@@ -39,7 +39,7 @@ type rpcResponse struct {
 	Error   *rpcError       `json:"error,omitempty"`
 }
 
-const serverInstructions = `Whatomate is a WhatsApp Business platform. You act as the connected user, inside one organisation, with exactly that user's role and permissions; every call goes through the same checks as the web app.
+const serverInstructions = `Pushly is a WhatsApp Business platform. You act as the connected user, inside one organisation, with exactly that user's role and permissions; every call goes through the same checks as the web app.
 Start with whatomate_whoami to see the user, organisation and permissions. For anything not covered by a featured tool: whatomate_list_areas -> whatomate_describe_area(area) -> whatomate_call(method, path, query, body). Use whatomate_upload for file uploads (media, CSV imports).
 Dates are ISO 8601 in the API; when showing dates to people, format them as dd/mm/yyyy (dd/mm/yyyy HH:mm with time).
 Adding or importing RSVP guests never messages anyone; sending invitations, reminders, templates and campaigns are explicit actions that message real people - confirm with the user before sending.`
@@ -88,7 +88,7 @@ func (s *Server) route(ctx *fasthttp.RequestCtx, c *Caller, req rpcRequest) (any
 		return map[string]any{
 			"protocolVersion": negotiateVersion(p.ProtocolVersion),
 			"capabilities":    map[string]any{"tools": map[string]any{"listChanged": false}},
-			"serverInfo":      map[string]any{"name": "whatomate", "title": "Whatomate", "version": ServerVersion},
+			"serverInfo":      map[string]any{"name": "whatomate", "title": "Pushly", "version": ServerVersion},
 			"instructions":    serverInstructions,
 		}, nil
 	case "ping":

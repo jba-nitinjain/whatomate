@@ -4,7 +4,7 @@ func init() {
 	registerArea(Area{
 		Key:         "api_keys",
 		Title:       "API keys",
-		Description: "Keys that let other systems call the Whatomate API on behalf of an organisation. AI apps can list, view and delete keys; creating or re-enabling a key is done in Whatomate.",
+		Description: "Keys that let other systems call the Pushly API on behalf of an organisation. AI apps can list, view and delete keys; creating or re-enabling a key is done in Pushly.",
 	})
 	register(
 		Entry{

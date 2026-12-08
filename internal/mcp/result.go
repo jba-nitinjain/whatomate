@@ -104,7 +104,7 @@ func shapeResponseBody(resp *apiResponse) *toolResult {
 		return jsonResult(map[string]any{
 			"content_type": resp.ContentType,
 			"bytes":        len(resp.Body),
-			"note":         "binary content is not returned through the connector; download it from the Whatomate web app",
+			"note":         "binary content is not returned through the connector; download it from the Pushly web app",
 		})
 	}
 }

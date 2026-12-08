@@ -72,7 +72,7 @@ func init() {
 			Area:        "messages",
 			Method:      "DELETE",
 			Path:        "/api/contacts/{id}/messages/{message_id}",
-			Summary:     "Delete one message from Whatomate's chat history (it is not unsent on the contact's phone).",
+			Summary:     "Delete one message from Pushly's chat history (it is not unsent on the contact's phone).",
 			Permission:  "contacts:delete",
 			SideEffects: "deletes data",
 		},

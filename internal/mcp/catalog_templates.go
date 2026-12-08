@@ -11,7 +11,7 @@ func init() {
 	templateBody := mxObj([]string{"whatsapp_account", "name", "language", "category", "body_content"}, map[string]any{
 		"whatsapp_account": mxStr("WhatsApp account name the template belongs to"),
 		"name":             mxStr("Template name (saved lowercase with underscores)"),
-		"display_name":     mxStr("Friendly name shown in Whatomate"),
+		"display_name":     mxStr("Friendly name shown in Pushly"),
 		"language":         mxStr("Language code, e.g. en, en_US, hi"),
 		"category":         mxEnum("Meta template category", "MARKETING", "UTILITY", "AUTHENTICATION"),
 		"header_type":      mxEnum("Header kind", "NONE", "TEXT", "IMAGE", "VIDEO", "DOCUMENT"),

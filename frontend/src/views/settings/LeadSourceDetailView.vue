@@ -427,7 +427,7 @@ onMounted(() => {
       <CardHeader>
         <CardTitle>{{ t('leadAds.backfillTitle') }}</CardTitle>
         <CardDescription>
-          Pull existing leads from Meta directly into Whatomate. New leads will be deduplicated automatically.
+          Pull existing leads from Meta directly into Pushly. New leads will be deduplicated automatically.
         </CardDescription>
       </CardHeader>
       <CardContent>

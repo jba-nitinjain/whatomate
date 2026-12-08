@@ -4,7 +4,7 @@ func init() {
 	registerArea(Area{
 		Key:         "ai_connector",
 		Title:       "AI Connector",
-		Description: "This Claude connector itself: its URL and the AI apps you have connected. Approving a new connection is always done by a person on the Whatomate consent page.",
+		Description: "This Claude connector itself: its URL and the AI apps you have connected. Approving a new connection is always done by a person on the Pushly consent page.",
 	})
 	register(
 		Entry{
@@ -17,7 +17,7 @@ func init() {
 			Area:    "ai_connector",
 			Method:  "GET",
 			Path:    "/api/mcp/grants",
-			Summary: "List the AI apps (such as Claude) you have connected to Whatomate, with organisation, connected date and last use.",
+			Summary: "List the AI apps (such as Claude) you have connected to Pushly, with organisation, connected date and last use.",
 		},
 		Entry{
 			Area:        "ai_connector",

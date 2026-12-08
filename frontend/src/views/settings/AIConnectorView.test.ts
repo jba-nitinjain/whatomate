@@ -66,7 +66,7 @@ describe('AIConnectorView', () => {
 
     expect(wrapper.find('[data-testid="connector-url"]').text()).toBe('https://wa.example.com/mcp')
     expect(wrapper.find('[data-testid="claude-code-command"]').text()).toBe(
-      'claude mcp add --transport http whatomate https://wa.example.com/mcp --header "X-API-Key: whm_..."',
+      'claude mcp add --transport http pushly https://wa.example.com/mcp --header "X-API-Key: whm_..."',
     )
     wrapper.unmount()
   })

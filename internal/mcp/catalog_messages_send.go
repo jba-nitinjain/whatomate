@@ -65,7 +65,7 @@ func init() {
 			Area:   "messages",
 			Method: "POST",
 			Path:   "/api/messages/external",
-			Summary: "Record a message that was sent outside Whatomate (e.g. by another system) in the chat " +
+			Summary: "Record a message that was sent outside Pushly (e.g. by another system) in the chat " +
 				"history. Nothing is sent to WhatsApp. Creating a new contact needs contacts:write.",
 			Permission: "chat:write",
 			Body: mxObj([]string{"type"}, map[string]any{
@@ -99,7 +99,7 @@ func init() {
 			Path:    "/api/messages/status",
 			Summary: "Look up the delivery status (sent, delivered, read, failed) of many messages at once.",
 			Body: mxObj(nil, map[string]any{
-				"message_ids":          mxStrArr("Whatomate message UUIDs"),
+				"message_ids":          mxStrArr("Pushly message UUIDs"),
 				"whatsapp_message_ids": mxStrArr("WhatsApp message IDs (wamid…)"),
 			}),
 		},
@@ -107,7 +107,7 @@ func init() {
 			Area:    "messages",
 			Method:  "GET",
 			Path:    "/api/messages/{id}/status",
-			Summary: "Delivery status of one message; {id} is the Whatomate message UUID or the WhatsApp wamid.",
+			Summary: "Delivery status of one message; {id} is the Pushly message UUID or the WhatsApp wamid.",
 		},
 		Entry{
 			Area:    "messages",

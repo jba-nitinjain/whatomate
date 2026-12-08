@@ -64,7 +64,7 @@ func staticTools() []toolDef {
 		},
 		{
 			Name:        toolListAreas,
-			Description: "List the functional areas of Whatomate (contacts, chats, templates, campaigns, RSVP, chatbot, accounts, settings...) with a description and endpoint count. Start here to find an endpoint, then call whatomate_describe_area.",
+			Description: "List the functional areas of Pushly (contacts, chats, templates, campaigns, RSVP, chatbot, accounts, settings...) with a description and endpoint count. Start here to find an endpoint, then call whatomate_describe_area.",
 			InputSchema: objectSchema(map[string]any{}),
 			Annotations: readOnly("List areas"),
 		},
@@ -78,14 +78,14 @@ func staticTools() []toolDef {
 		},
 		{
 			Name:        toolCall,
-			Description: "Call any catalogued Whatomate JSON API endpoint as the connected user. The path must be a concrete /api path matching an endpoint from whatomate_describe_area (fill {id} placeholders). Permissions, organisation scoping and validation are enforced by the server. POST/PUT/PATCH/DELETE change real data and some send WhatsApp messages - check the endpoint's side effects first.",
+			Description: "Call any catalogued Pushly JSON API endpoint as the connected user. The path must be a concrete /api path matching an endpoint from whatomate_describe_area (fill {id} placeholders). Permissions, organisation scoping and validation are enforced by the server. POST/PUT/PATCH/DELETE change real data and some send WhatsApp messages - check the endpoint's side effects first.",
 			InputSchema: objectSchema(map[string]any{
 				"method": methodEnum,
 				"path":   map[string]any{"type": "string", "description": "Concrete API path, e.g. /api/contacts or /api/contacts/0b6c... (no query string)"},
 				"query":  map[string]any{"type": "object", "description": "Query parameters, e.g. {\"page\": 1, \"limit\": 20, \"search\": \"ravi\"}", "additionalProperties": true},
 				"body":   map[string]any{"description": "JSON request body for POST/PUT/PATCH (object or array), as described by whatomate_describe_area"},
 			}, "method", "path"),
-			Annotations: destructive("Call Whatomate API"),
+			Annotations: destructive("Call Pushly API"),
 		},
 		{
 			Name:        toolUpload,
@@ -99,7 +99,7 @@ func staticTools() []toolDef {
 				"file_field":   map[string]any{"type": "string", "description": "Form field for the file (defaults to the endpoint's file field)"},
 				"fields":       map[string]any{"type": "object", "description": "Other form fields as strings", "additionalProperties": map[string]any{"type": "string"}},
 			}, "path", "file_base64", "filename"),
-			Annotations: destructive("Upload file to Whatomate"),
+			Annotations: destructive("Upload file to Pushly"),
 		},
 	}
 }
