@@ -17,7 +17,7 @@ const selfUserRoute = "/api/users/{id}"
 // so the check does too.
 var selfProtectedFields = []string{"password", "email"}
 
-var errSelfCredentialChange = errors.New("changing your own password or email is not available to AI apps; do it in Whatomate under your profile")
+var errSelfCredentialChange = errors.New("changing your own password or email is not available to AI apps; do it in Pushly under your profile")
 
 // guardSelfCredentialChange rejects a PUT/PATCH of /api/users/{id} for the
 // caller's own user ID whose body sets password or email. Editing other users

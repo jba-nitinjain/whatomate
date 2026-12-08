@@ -14,7 +14,7 @@ type ExcludedRoute struct {
 	Reason string
 }
 
-const apiKeysOutliveReason = "API keys outlive the AI connection; create or re-enable keys in Whatomate"
+const apiKeysOutliveReason = "API keys outlive the AI connection; create or re-enable keys in Pushly"
 
 // ExcludedRoutes is the explicit exclusion list checked by the catalog parity
 // test: every /api route registered in cmd/whatomate/main.go must be either

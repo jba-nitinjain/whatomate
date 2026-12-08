@@ -413,7 +413,7 @@ func (a *App) importOnboardingAssets(session *models.WhatsAppOnboardingSession, 
 
 	importStep := a.getOnboardingStepState(session, onboardingStepAssetImport)
 	importStep.Status = onboardingStateCompleted
-	importStep.Summary = "WhatsApp account imported into Whatomate."
+	importStep.Summary = "WhatsApp account imported into Pushly."
 	importStep.UpdatedAt = nowRFC3339()
 	importStep.Details = mergeMaps(importStep.Details, map[string]any{
 		"account_id":   account.ID.String(),

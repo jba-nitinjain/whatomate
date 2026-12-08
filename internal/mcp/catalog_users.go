@@ -50,7 +50,7 @@ func init() {
 			Area:        "users",
 			Method:      "PUT",
 			Path:        "/api/users/{id}",
-			Summary:     "Edit a user: name, email, password, role or active status. You may always edit yourself; editing others or changing a role needs users:write. Changing your own password or email is not available to AI apps; the person does it in Whatomate under their profile.",
+			Summary:     "Edit a user: name, email, password, role or active status. You may always edit yourself; editing others or changing a role needs users:write. Changing your own password or email is not available to AI apps; the person does it in Pushly under their profile.",
 			Permission:  "users:write",
 			Body:        admObj(userProps()),
 			SideEffects: "Changes the user's details; a new password or is_active=false affects their ability to sign in.",

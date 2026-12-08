@@ -16,7 +16,7 @@ const { t } = useI18n()
 const claudeAiSteps = ['claudeAiStep1', 'claudeAiStep2', 'claudeAiStep3', 'claudeAiStep4', 'claudeAiStep5']
 
 const claudeCodeCommand = computed(
-  () => `claude mcp add --transport http whatomate ${props.connectorUrl || '<connector-url>'} --header "X-API-Key: whm_..."`,
+  () => `claude mcp add --transport http pushly ${props.connectorUrl || '<connector-url>'} --header "X-API-Key: whm_..."`,
 )
 
 async function copy(text: string) {

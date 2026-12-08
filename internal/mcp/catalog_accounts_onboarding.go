@@ -17,7 +17,7 @@ func init() {
 			Body: setupObj(map[string]any{
 				"mode": setupEnum("embedded_signup (Meta pop-up flow, default) or manual_import (paste credentials).",
 					"embedded_signup", "manual_import"),
-				"account_name": setupStr("Name to give the new WhatsApp account in Whatomate."),
+				"account_name": setupStr("Name to give the new WhatsApp account in Pushly."),
 			})},
 		Entry{Area: "accounts", Method: "GET", Path: sess,
 			Permission: "accounts:read",
@@ -25,9 +25,9 @@ func init() {
 		Entry{Area: "accounts", Method: "POST", Path: sess + "/embedded-signup/complete",
 			Permission: "accounts:write",
 			Summary: "Wizard step 2 (embedded signup): hand over what Meta's Embedded Signup returned (a code to exchange, or an access token) " +
-				"plus phone/WABA IDs; Whatomate imports the account. Needs the super-admin Meta app config when a code is sent.",
+				"plus phone/WABA IDs; Pushly imports the account. Needs the super-admin Meta app config when a code is sent.",
 			Body: setupObj(map[string]any{
-				"account_name":         setupStr("Account name in Whatomate."),
+				"account_name":         setupStr("Account name in Pushly."),
 				"code":                 setupStr("Authorization code returned by Meta Embedded Signup (send this or access_token)."),
 				"access_token":         setupStr("Business access token (send this or code)."),
 				"app_id":               setupStr("Meta App ID (defaults to the platform app)."),
@@ -40,9 +40,9 @@ func init() {
 			SideEffects: "Calls Meta to exchange the code; creates or updates the WhatsApp account."},
 		Entry{Area: "accounts", Method: "POST", Path: sess + "/manual-import",
 			Permission: "accounts:write",
-			Summary:    "Wizard step 2 (manual): import a number from credentials copied from Meta Business Manager; Whatomate validates them with Meta and creates the account.",
+			Summary:    "Wizard step 2 (manual): import a number from credentials copied from Meta Business Manager; Pushly validates them with Meta and creates the account.",
 			Body: setupObj(map[string]any{
-				"account_name":         setupStr("Account name in Whatomate."),
+				"account_name":         setupStr("Account name in Pushly."),
 				"app_id":               setupStr("Meta App ID."),
 				"app_secret":           setupStr("Meta App Secret (needed for webhook signature checks)."),
 				"phone_id":             setupStr("Phone number ID."),

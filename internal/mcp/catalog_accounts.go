@@ -5,7 +5,7 @@ package mcp
 
 func accountBodySchema(required ...string) map[string]any {
 	return setupObj(map[string]any{
-		"name":                              setupStr("Unique display name for this number inside Whatomate (used as the account key by templates, flows and campaigns)."),
+		"name":                              setupStr("Unique display name for this number inside Pushly (used as the account key by templates, flows and campaigns)."),
 		"app_id":                            setupStr("Meta App ID."),
 		"phone_id":                          setupStr("Meta phone number ID."),
 		"business_id":                       setupStr("WhatsApp Business Account (WABA) ID."),
@@ -50,13 +50,13 @@ func init() {
 			Body:        accountBodySchema(),
 			SideEffects: "Changing the token or app secret affects live sending and webhook verification."},
 		Entry{Area: "accounts", Method: "DELETE", Path: "/api/accounts/{id}",
-			Summary: "Delete a WhatsApp number from Whatomate.", Permission: "accounts:delete",
+			Summary: "Delete a WhatsApp number from Pushly.", Permission: "accounts:delete",
 			SideEffects: "Deletes the account; messages can no longer be sent from it."},
 		Entry{Area: "accounts", Method: "POST", Path: "/api/accounts/{id}/test",
 			Summary: "Test the connection to Meta for this number (checks the token and reads phone details).", Permission: "accounts:read",
 			SideEffects: "Calls Meta Graph API (read only)."},
 		Entry{Area: "accounts", Method: "POST", Path: "/api/accounts/{id}/subscribe",
-			Summary: "Subscribe the Meta app to this number's WhatsApp Business Account webhooks so incoming messages and delivery reports reach Whatomate.", Permission: "accounts:write",
+			Summary: "Subscribe the Meta app to this number's WhatsApp Business Account webhooks so incoming messages and delivery reports reach Pushly.", Permission: "accounts:write",
 			SideEffects: "Calls Meta to subscribe webhooks for the WABA."},
 		Entry{Area: "accounts", Method: "GET", Path: "/api/accounts/{id}/phone-status",
 			Summary: "Read the phone's verification status, quality rating, messaging tier and a warning if it is a test number or not verified.", Permission: "accounts:read",

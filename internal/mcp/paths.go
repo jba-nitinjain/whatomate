@@ -75,7 +75,7 @@ func resolveCallPath(method, rawPath, basePath string) (*Entry, string, error) {
 	}
 	e, _, ok := Match(method, dec)
 	if !ok {
-		return nil, "", fmt.Errorf("%s %s is not a known Whatomate API endpoint; use whatomate_list_areas and whatomate_describe_area to find the right path", method, p)
+		return nil, "", fmt.Errorf("%s %s is not a known Pushly API endpoint; use whatomate_list_areas and whatomate_describe_area to find the right path", method, p)
 	}
 	if err := checkLiteralSegments(e.Path, p); err != nil {
 		return nil, "", err
