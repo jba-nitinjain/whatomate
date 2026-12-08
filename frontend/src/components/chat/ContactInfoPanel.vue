@@ -32,6 +32,7 @@ import { useAuthStore } from '@/stores/auth'
 import { contactsService, type Tag } from '@/services/api'
 import { toast } from 'vue-sonner'
 import type { Contact } from '@/stores/contacts'
+import ContactDealsPanel from '@/components/crm/ContactDealsPanel.vue'
 
 interface PanelFieldConfig {
   key: string
@@ -375,6 +376,9 @@ async function updateContactTags(tags: string[]) {
             <Loader2 v-if="isUpdatingTags" class="h-4 w-4 animate-spin text-muted-foreground" />
           </div>
         </div>
+
+        <!-- CRM deals -->
+        <ContactDealsPanel :contact-id="contact.id" :contact-name="contact.profile_name || contact.name || ''" :contact-phone="contact.phone_number" />
 
         <!-- Contact Metadata -->
         <div v-if="hasMetadata" class="space-y-3">

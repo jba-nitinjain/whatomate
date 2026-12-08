@@ -1,5 +1,6 @@
 import {
   LayoutDashboard,
+  SquareKanban,
   MessageSquare,
   Bot,
   FileText,
@@ -75,7 +76,7 @@ export const navigationSections: NavSection[] = [
   },
   {
     label: 'nav.sectionMessaging',
-    permissions: ['settings.chatbot', 'chatbot.keywords', 'flows.chatbot', 'chatbot.ai', 'transfers', 'campaigns', 'rsvp', 'lead_ads', 'templates', 'catalogs', 'flows.whatsapp'],
+    permissions: ['settings.chatbot', 'chatbot.keywords', 'flows.chatbot', 'chatbot.ai', 'transfers', 'campaigns', 'rsvp', 'lead_ads', 'crm', 'templates', 'catalogs', 'flows.whatsapp'],
     items: [
       {
         name: 'nav.chatbot',
@@ -109,6 +110,12 @@ export const navigationSections: NavSection[] = [
         path: '/leads',
         icon: Users,
         permission: 'lead_ads'
+      },
+      {
+        name: 'nav.pipelines',
+        path: '/crm',
+        icon: SquareKanban,
+        permission: 'crm'
       },
       {
         name: 'nav.templates',

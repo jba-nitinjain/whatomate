@@ -2527,6 +2527,7 @@ func (a *App) saveIncomingMessage(account *models.WhatsAppAccount, contact *mode
 		a.Log.Error("Failed to save incoming message", "error", err)
 		return nil
 	}
+	a.crmTrackInbound(account.OrganizationID, contact.ID)
 
 	// Opt-in (ChatbotSettings.MarkBotHandledAsRead, default off): if the
 	// chatbot will handle this conversation (enabled + no active agent

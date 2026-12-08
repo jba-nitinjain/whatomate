@@ -80,6 +80,12 @@ const router = createRouter({
           meta: { permission: 'templates' }
         },
         {
+          path: 'crm',
+          name: 'crm-pipelines',
+          component: () => import('@/views/crm/PipelinesView.vue'),
+          meta: { permission: 'crm' }
+        },
+        {
           path: 'catalogs',
           name: 'catalogs',
           component: () => import('@/views/catalogs/CatalogsView.vue'),
@@ -446,6 +452,7 @@ const navigationOrder = [
   { path: '/campaigns', permission: 'campaigns' },
   { path: '/rsvp', permission: 'rsvp' },
   { path: '/leads', permission: 'lead_ads' },
+  { path: '/crm', permission: 'crm' },
   { path: '/calling/logs', permission: 'call_logs', childPaths: [
     { path: '/calling/logs', permission: 'call_logs' },
     { path: '/calling/ivr-flows', permission: 'ivr_flows' },

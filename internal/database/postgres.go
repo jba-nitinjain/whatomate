@@ -124,6 +124,13 @@ func GetMigrationModels() []MigrationModel {
 		{"Lead", &models.Lead{}},
 		{"AuditLog", &models.AuditLog{}},
 
+		// CRM pipelines
+		{"CRMPipeline", &models.CRMPipeline{}},
+		{"CRMPipelineStage", &models.CRMPipelineStage{}},
+		{"CRMDeal", &models.CRMDeal{}},
+		{"CRMSettings", &models.CRMSettings{}},
+		{"CRMCampaignRule", &models.CRMCampaignRule{}},
+
 		// MCP connector (OAuth clients, grants, tokens)
 		{"MCPOAuthClient", &models.MCPOAuthClient{}},
 		{"MCPGrant", &models.MCPGrant{}},
@@ -350,6 +357,8 @@ func getIndexes() []string {
 		`CREATE UNIQUE INDEX IF NOT EXISTS idx_lead_sources_page_live ON lead_sources(page_id) WHERE deleted_at IS NULL`,
 		`CREATE UNIQUE INDEX IF NOT EXISTS idx_lead_sources_verify_token_live ON lead_sources(webhook_verify_token) WHERE deleted_at IS NULL AND webhook_verify_token <> ''`,
 		`CREATE UNIQUE INDEX IF NOT EXISTS idx_lead_form_mappings_source_form_live ON lead_form_mappings(lead_source_id, form_id) WHERE deleted_at IS NULL`,
+		// CRM: one open deal per contact and pipeline
+		`CREATE UNIQUE INDEX IF NOT EXISTS idx_crm_deals_one_open_per_contact ON crm_deals(organization_id, pipeline_id, contact_id) WHERE status = 'open' AND deleted_at IS NULL`,
 	}
 }
 
