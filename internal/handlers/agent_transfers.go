@@ -63,8 +63,14 @@ type CreateAgentTransferRequest struct {
 
 // AssignTransferRequest represents the request to assign a transfer to an agent
 type AssignTransferRequest struct {
-	AgentID *string `json:"agent_id"` // null or empty string = unassign, UUID = assign to agent
-	TeamID  *string `json:"team_id"`  // optional: move to different team queue
+	AgentID           *string `json:"agent_id"` // null or empty string = unassign, UUID = assign to agent
+	TeamID            *string `json:"team_id"`  // optional: move to different team queue
+	ExpectedUpdatedAt string  `json:"expected_updated_at,omitempty"`
+}
+
+// ResumeTransferRequest represents the optional body for resuming a transfer
+type ResumeTransferRequest struct {
+	ExpectedUpdatedAt string `json:"expected_updated_at,omitempty"`
 }
 
 // AgentTransferResponse represents an agent transfer in API responses
@@ -635,9 +641,27 @@ func (a *App) ResumeFromTransfer(r *fastglue.Request) error {
 		return nil
 	}
 
+	var req ResumeTransferRequest
+	if len(r.RequestCtx.PostBody()) > 0 {
+		if err := a.decodeRequest(r, &req); err != nil {
+			return nil
+		}
+	}
+
 	transfer, err := findByIDAndOrg[models.AgentTransfer](a.DB, r, transferID, orgID, "Transfer")
 	if err != nil {
 		return nil
+	}
+
+	if handled, err := checkOptimisticLock(
+		r,
+		req.ExpectedUpdatedAt,
+		transfer.UpdatedAt,
+		transfer.Status != models.TransferStatusActive,
+		transfer.AgentID,
+		string(transfer.Status),
+	); handled {
+		return err
 	}
 
 	if transfer.Status != models.TransferStatusActive {
@@ -707,6 +731,16 @@ func (a *App) AssignAgentTransfer(r *fastglue.Request) error {
 	}
 
 	if transfer.Status != models.TransferStatusActive {
+		if handled, err := checkOptimisticLock(
+			r,
+			req.ExpectedUpdatedAt,
+			transfer.UpdatedAt,
+			true,
+			transfer.AgentID,
+			string(transfer.Status),
+		); handled {
+			return err
+		}
 		return r.SendErrorEnvelope(fasthttp.StatusBadRequest, "Transfer is not active", nil, "")
 	}
 
@@ -760,6 +794,17 @@ func (a *App) AssignAgentTransfer(r *fastglue.Request) error {
 			}
 			transfer.TeamID = &parsedTeamID
 		}
+	}
+
+	if handled, err := checkOptimisticLock(
+		r,
+		req.ExpectedUpdatedAt,
+		transfer.UpdatedAt,
+		!uuidPtrEqual(transfer.AgentID, targetAgentID),
+		transfer.AgentID,
+		string(transfer.Status),
+	); handled {
+		return err
 	}
 
 	// Capture the previous agent before we overwrite — the unassign branch

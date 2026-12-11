@@ -99,6 +99,15 @@ func (a *App) ListContacts(r *fastglue.Request) error {
 	whatsAppAccount := strings.TrimSpace(string(r.RequestCtx.QueryArgs().Peek("whatsapp_account")))
 	unreadOnly := parseTruthyQueryArg(string(r.RequestCtx.QueryArgs().Peek("unread_only")))
 	activeOnly, hasActiveFilter := parseOptionalBoolQueryArg(string(r.RequestCtx.QueryArgs().Peek("is_active")))
+	updatedSinceRaw := strings.TrimSpace(string(r.RequestCtx.QueryArgs().Peek("updated_since")))
+	var updatedSince *time.Time
+	if updatedSinceRaw != "" {
+		parsed, err := parseRFC3339Time(updatedSinceRaw)
+		if err != nil {
+			return r.SendErrorEnvelope(fasthttp.StatusBadRequest, "Invalid updated_since timestamp (expected RFC3339)", nil, "")
+		}
+		updatedSince = &parsed
+	}
 
 	var contacts []models.Contact
 	query := a.ScopeToOrg(a.DB, userID, orgID)
@@ -156,6 +165,9 @@ func (a *App) ListContacts(r *fastglue.Request) error {
 	}
 	if hasActiveFilter {
 		query = query.Where("is_active = ?", activeOnly)
+	}
+	if updatedSince != nil {
+		query = query.Where("updated_at > ?", *updatedSince)
 	}
 
 	// Order by last message time (most recent first)
@@ -1222,7 +1234,8 @@ func (a *App) sendWhatsAppReaction(account *models.WhatsAppAccount, contact *mod
 
 // AssignContactRequest represents the request to assign a contact to a user
 type AssignContactRequest struct {
-	UserID *uuid.UUID `json:"user_id"` // nil to unassign
+	UserID            *uuid.UUID `json:"user_id"` // nil to unassign
+	ExpectedUpdatedAt string     `json:"expected_updated_at,omitempty"`
 }
 
 // AssignContact assigns a contact to a user (agent)
@@ -1252,6 +1265,17 @@ func (a *App) AssignContact(r *fastglue.Request) error {
 	contact, err := findByIDAndOrg[models.Contact](a.DB, r, contactID, orgID, "Contact")
 	if err != nil {
 		return nil
+	}
+
+	if handled, err := checkOptimisticLock(
+		r,
+		req.ExpectedUpdatedAt,
+		contact.UpdatedAt,
+		!uuidPtrEqual(contact.AssignedUserID, req.UserID),
+		contact.AssignedUserID,
+		contactStatusLabel(contact.IsActive),
+	); handled {
+		return err
 	}
 
 	// If assigning to a user, verify they exist in the same org
@@ -1405,6 +1429,17 @@ func (a *App) UpdateContactTags(r *fastglue.Request) error {
 	contact, err := findByIDAndOrg[models.Contact](a.DB, r, contactID, orgID, "Contact")
 	if err != nil {
 		return nil
+	}
+
+	if handled, err := checkOptimisticLock(
+		r,
+		req.ExpectedUpdatedAt,
+		contact.UpdatedAt,
+		!uuidPtrEqual(contact.AssignedUserID, req.UserID),
+		contact.AssignedUserID,
+		contactStatusLabel(contact.IsActive),
+	); handled {
+		return err
 	}
 
 	// Convert tags to JSONBArray
@@ -1581,6 +1616,17 @@ func (a *App) UpdateContact(r *fastglue.Request) error {
 	contact, err := findByIDAndOrg[models.Contact](a.DB, r, contactID, orgID, "Contact")
 	if err != nil {
 		return nil
+	}
+
+	if handled, err := checkOptimisticLock(
+		r,
+		req.ExpectedUpdatedAt,
+		contact.UpdatedAt,
+		!uuidPtrEqual(contact.AssignedUserID, req.UserID),
+		contact.AssignedUserID,
+		contactStatusLabel(contact.IsActive),
+	); handled {
+		return err
 	}
 	oldContact := *contact
 

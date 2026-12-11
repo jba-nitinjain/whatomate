@@ -754,6 +754,7 @@ func setupRoutes(g *fastglue.Fastglue, app *handlers.App, lo logf.Logger, basePa
 
 	// Messages
 	g.GET("/api/messages/search", app.SearchMessages)
+	g.GET("/api/messages/sync", app.SyncMessages)
 	g.GET("/api/contacts/{id}/messages", app.GetMessages)
 	g.POST("/api/contacts/{id}/messages", app.SendMessage)
 	g.DELETE("/api/contacts/{id}/messages/{message_id}", app.DeleteMessage)

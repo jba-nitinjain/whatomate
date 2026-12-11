@@ -33,6 +33,11 @@ func (a *App) wsUpgrader() websocket.FastHTTPUpgrader {
 // Authentication is performed via message-based auth after the upgrade:
 // the client must send {"type":"auth","payload":{"token":"<jwt>"}} within 5 seconds.
 func (a *App) WebSocketHandler(r *fastglue.Request) error {
+	if platform := string(r.RequestCtx.QueryArgs().Peek("platform")); platform != "" {
+		appVersion := string(r.RequestCtx.QueryArgs().Peek("v"))
+		a.Log.Debug("WebSocket upgrade", "platform", platform, "app_version", appVersion)
+	}
+
 	// Upgrade to WebSocket immediately (unauthenticated)
 	up := a.wsUpgrader()
 	err := up.Upgrade(r.RequestCtx, func(conn *websocket.Conn) {

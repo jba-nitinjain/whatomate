@@ -64,3 +64,17 @@ chat-*.png
 chat-console.log
 # Docker 
 docker/.env
+
+# Mobile (React Native / Expo)
+mobile/node_modules/
+mobile/.expo/
+mobile/android/
+mobile/ios/
+mobile/dist/
+mobile/.metro-health-check*
+mobile/.env
+mobile/.env.*.local
+mobile/*.apk
+mobile/*.aab
+mobile/*.jks
+mobile/*.keystore

@@ -297,6 +297,7 @@ func getIndexes() []string {
 		// skip forever, so drop such a leftover first.
 		dropInvalidMessagesUnreadIndexSQL,
 		`CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_messages_contact_unread ON messages(contact_id) WHERE direction = 'incoming' AND status <> 'read' AND deleted_at IS NULL`,
+		`CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_messages_org_updated_id ON messages(organization_id, updated_at, id) WHERE deleted_at IS NULL`,
 		`CREATE UNIQUE INDEX IF NOT EXISTS idx_contacts_org_phone ON contacts(organization_id, phone_number)`,
 		`CREATE INDEX IF NOT EXISTS idx_contacts_assigned_read ON contacts(assigned_user_id, is_read)`,
 		`CREATE INDEX IF NOT EXISTS idx_sessions_phone_status ON chatbot_sessions(organization_id, phone_number, status)`,
