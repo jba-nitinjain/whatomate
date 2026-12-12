@@ -8,6 +8,7 @@ import { toast } from 'vue-sonner'
 import { useUnsavedChangesGuard } from '@/composables/useUnsavedChangesGuard'
 import { useHeaderMedia } from '@/composables/useHeaderMedia'
 import { getErrorMessage } from '@/lib/api-utils'
+import { fetchAllTemplates } from '@/lib/fetchAllTemplates'
 import { useCampaignReportExport } from '@/composables/useCampaignReportExport'
 import { useViewRefresh } from '@/composables/useViewRefresh'
 import { formatCampaignDateTime, toCampaignDateTimeLocal, toCampaignScheduledAt } from '@/components/campaigns/campaignDates'
@@ -365,13 +366,13 @@ async function loadTemplates() {
     templates.value = []
     return
   }
+  const account = form.value.whatsapp_account
   try {
-    const response = await api.get('/templates', {
-      params: { whatsapp_account: form.value.whatsapp_account },
-    })
-    templates.value = (response.data as any).data?.templates || []
+    const all = await fetchAllTemplates<Template>(account)
+    // Ignore the result if the account changed while we were fetching.
+    if (form.value.whatsapp_account === account) templates.value = all
   } catch {
-    templates.value = []
+    if (form.value.whatsapp_account === account) templates.value = []
   }
 }
 

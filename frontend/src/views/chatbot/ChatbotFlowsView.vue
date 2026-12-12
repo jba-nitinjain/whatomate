@@ -11,7 +11,7 @@ import { chatbotService } from '@/services/api'
 import { toast } from 'vue-sonner'
 import { PageHeader, DataTable, DeleteConfirmDialog, SearchInput, IconButton, ErrorState, RefreshButton, type Column } from '@/components/shared'
 import { getErrorMessage } from '@/lib/api-utils'
-import { Plus, Pencil, Trash2, Workflow } from 'lucide-vue-next'
+import { Plus, Pencil, Trash2, Workflow, Copy } from 'lucide-vue-next'
 import { useDebounceFn } from '@vueuse/core'
 import { useViewRefresh } from '@/composables/useViewRefresh'
 
@@ -108,6 +108,16 @@ async function toggleFlow(flow: ChatbotFlow) {
     toast.success(flow.enabled ? t('common.enabledSuccess', { resource: t('resources.Flow') }) : t('common.disabledSuccess', { resource: t('resources.Flow') }))
   } catch (error: any) {
     toast.error(getErrorMessage(error, t('common.failedToggle', { resource: t('resources.flow') })))
+  }
+}
+
+async function duplicateFlow(flow: ChatbotFlow) {
+  try {
+    await chatbotService.duplicateFlow(flow.id)
+    toast.success(t('chatbotFlows.duplicated'))
+    await fetchFlows()
+  } catch (error: any) {
+    toast.error(getErrorMessage(error, t('chatbotFlows.duplicateFailed')))
   }
 }
 
@@ -219,6 +229,7 @@ async function confirmDeleteFlow() {
                 <template #cell-actions="{ item: flow }">
                   <div class="flex items-center justify-end gap-1">
                     <IconButton :icon="Pencil" :label="$t('chatbotFlows.editFlowLabel')" class="h-8 w-8" @click="editFlow(flow)" />
+                    <IconButton :icon="Copy" :label="$t('chatbotFlows.duplicateFlowLabel')" class="h-8 w-8" @click="duplicateFlow(flow)" />
                     <IconButton :icon="Trash2" :label="$t('chatbotFlows.deleteFlowLabel')" class="h-8 w-8 text-destructive" @click="openDeleteDialog(flow)" />
                   </div>
                 </template>

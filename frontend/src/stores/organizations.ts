@@ -12,6 +12,7 @@ export const useOrganizationsStore = defineStore('organizations', () => {
     slug: string
     role_name: string
     is_default: boolean
+    logo?: string
   }>>([])
   const selectedOrgId = ref<string | null>(null)
   const loading = ref(false)
