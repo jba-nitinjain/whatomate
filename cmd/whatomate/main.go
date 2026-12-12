@@ -1079,6 +1079,7 @@ func setupRoutes(g *fastglue.Fastglue, app *handlers.App, lo logf.Logger, basePa
 				Environment: strings.TrimSpace(cfg.Rollbar.Environment),
 				CodeVersion: Version,
 			},
+			Branding: frontend.Branding{Name: cfg.App.Name, LogoURL: cfg.App.LogoURL},
 		})
 		// Catch-all for frontend routes
 		g.GET("/{path:*}", func(r *fastglue.Request) error {
