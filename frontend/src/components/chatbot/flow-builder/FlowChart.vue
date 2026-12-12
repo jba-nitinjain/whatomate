@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, watch, markRaw, nextTick } from 'vue'
+import { ref, watch, markRaw, nextTick, type Ref } from 'vue'
 import { useVueFlow, MarkerType } from '@vue-flow/core'
 import type { Node, Edge, NodeMouseEvent, Connection } from '@vue-flow/core'
 import { Button } from '@/components/ui/button'
@@ -72,8 +72,10 @@ const nodeTypes: Record<string, any> = {
   chatbot_transfer: markRaw(ChatbotTransferNode),
 }
 
-const flowNodes = ref<Node[]>([])
-const flowEdges = ref<Edge[]>([])
+// Typed via Ref<> (not ref<T>) so vue-tsc does not unwrap vue-flow's deep
+// generic node/edge types, which hits TS2589 on Vue 3.5.
+const flowNodes = ref([]) as Ref<Node[]>
+const flowEdges = ref([]) as Ref<Edge[]>
 // Prevent rebuild while we're applying a connection change from the canvas
 let skipNextRebuild = false
 
