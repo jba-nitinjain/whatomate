@@ -10,7 +10,7 @@ import (
 // actions), minus the excluded /api/custom-actions/redirect/{token}.
 var setupAreaRoutes = map[string]int{
 	"accounts":       27,
-	"chatbot":        24,
+	"chatbot":        25,
 	"whatsapp_flows": 10,
 	"lead_ads":       20,
 	"catalogs":       10,

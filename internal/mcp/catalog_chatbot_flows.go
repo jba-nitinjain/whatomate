@@ -116,5 +116,8 @@ func init() {
 		Entry{Area: "chatbot", Method: "DELETE", Path: base + "/{id}",
 			Summary: "Delete a chatbot flow and its steps.", Permission: "flows.chatbot:delete",
 			SideEffects: "Deletes the flow; customers can no longer trigger it."},
+		Entry{Area: "chatbot", Method: "POST", Path: base + "/{id}/duplicate",
+			Summary: "Copy a chatbot flow with all its steps. The copy is named \"<name> (Copy)\" and starts disabled, so it never competes with the original for trigger keywords.",
+			Permission: "flows.chatbot:write", SideEffects: "Creates a new, disabled flow."},
 	)
 }

@@ -774,6 +774,7 @@ export const chatbotService = {
     });
   },
   deleteFlow: (id: string) => api.delete(`/chatbot/flows/${id}`),
+  duplicateFlow: (id: string) => api.post(`/chatbot/flows/${id}/duplicate`),
 
   // AI Contexts
   listAIContexts: (params?: { search?: string; page?: number; limit?: number }) =>
