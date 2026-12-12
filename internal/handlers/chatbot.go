@@ -646,7 +646,7 @@ func (a *App) CreateKeywordRule(r *fastglue.Request) error {
 		ResponseType    models.ResponseType `json:"response_type"`
 		ResponseContent map[string]any      `json:"response_content"`
 		Priority        int                 `json:"priority"`
-		Enabled         bool                `json:"enabled"`
+		Enabled         *bool               `json:"enabled"`
 	}
 
 	if err := json.Unmarshal(r.RequestCtx.PostBody(), &req); err != nil {
@@ -668,6 +668,9 @@ func (a *App) CreateKeywordRule(r *fastglue.Request) error {
 		req.Name = req.Keywords[0]
 	}
 
+	// Omitted "enabled" keeps the model default of true; false is honoured.
+	isEnabled := boolOrTrue(req.Enabled)
+
 	rule := models.KeywordRule{
 		BaseModel:       models.BaseModel{ID: uuid.New()},
 		OrganizationID:  orgID,
@@ -677,15 +680,16 @@ func (a *App) CreateKeywordRule(r *fastglue.Request) error {
 		ResponseType:    req.ResponseType,
 		ResponseContent: models.JSONB(req.ResponseContent),
 		Priority:        req.Priority,
-		IsEnabled:       req.Enabled,
+		IsEnabled:       isEnabled,
 		CreatedByID:     &userID,
 		UpdatedByID:     &userID,
 	}
 
-	if err := a.DB.Create(&rule).Error; err != nil {
+	if err := createWithFlag(a.DB, &rule, "is_enabled", isEnabled); err != nil {
 		a.Log.Error("Failed to create keyword rule", "error", err)
 		return r.SendErrorEnvelope(fasthttp.StatusInternalServerError, "Failed to create keyword rule", nil, "")
 	}
+	rule.IsEnabled = isEnabled
 
 	// Invalidate cache
 	a.InvalidateKeywordRulesCache(orgID)
@@ -1060,6 +1064,9 @@ func (a *App) CreateChatbotFlow(r *fastglue.Request) error {
 		return r.SendErrorEnvelope(fasthttp.StatusBadRequest, err.Error(), nil, "")
 	}
 
+	// Pointer so an omitted "enabled" keeps the model default of true.
+	isEnabled := boolOrTrue(req.Enabled)
+
 	// Use transaction for flow + steps
 	tx := a.DB.Begin()
 
@@ -1077,7 +1084,7 @@ func (a *App) CreateChatbotFlow(r *fastglue.Request) error {
 		CompletionConfig:  models.JSONB(req.CompletionConfig),
 		PanelConfig:       models.JSONB(req.PanelConfig),
 		CanvasLayout:      models.JSONB(req.CanvasLayout),
-		IsEnabled:         req.Enabled == nil || *req.Enabled,
+		IsEnabled:         isEnabled,
 		CreatedByID:       &userID,
 		UpdatedByID:       &userID,
 
@@ -1088,11 +1095,14 @@ func (a *App) CreateChatbotFlow(r *fastglue.Request) error {
 		InitialStoreAs:         strings.TrimSpace(req.InitialStoreAs),
 	}
 
-	if err := tx.Create(&flow).Error; err != nil {
+	// GORM turns a false IsEnabled into the column default (true) on insert;
+	// createWithFlag keeps a disabled flow disabled inside this transaction.
+	if err := createWithFlag(tx, &flow, "is_enabled", isEnabled); err != nil {
 		tx.Rollback()
 		a.Log.Error("Failed to create flow", "error", err)
 		return r.SendErrorEnvelope(fasthttp.StatusInternalServerError, "Failed to create flow", nil, "")
 	}
+	flow.IsEnabled = isEnabled
 
 	// Create steps
 	for i, stepReq := range req.Steps {
@@ -1591,7 +1601,7 @@ func (a *App) CreateAIContext(r *fastglue.Request) error {
 		StaticContent   string             `json:"static_content"`
 		ApiConfig       models.JSONB       `json:"api_config"`
 		Priority        int                `json:"priority"`
-		Enabled         bool               `json:"enabled"`
+		Enabled         *bool              `json:"enabled"`
 	}
 
 	if err := json.Unmarshal(r.RequestCtx.PostBody(), &req); err != nil {
@@ -1605,6 +1615,9 @@ func (a *App) CreateAIContext(r *fastglue.Request) error {
 		req.ContextType = models.ContextTypeStatic
 	}
 
+	// Omitted "enabled" keeps the model default of true; false is honoured.
+	isEnabled := boolOrTrue(req.Enabled)
+
 	ctx := models.AIContext{
 		BaseModel:       models.BaseModel{ID: uuid.New()},
 		OrganizationID:  orgID,
@@ -1614,15 +1627,16 @@ func (a *App) CreateAIContext(r *fastglue.Request) error {
 		StaticContent:   req.StaticContent,
 		ApiConfig:       req.ApiConfig,
 		Priority:        req.Priority,
-		IsEnabled:       req.Enabled,
+		IsEnabled:       isEnabled,
 		CreatedByID:     &userID,
 		UpdatedByID:     &userID,
 	}
 
-	if err := a.DB.Create(&ctx).Error; err != nil {
+	if err := createWithFlag(a.DB, &ctx, "is_enabled", isEnabled); err != nil {
 		a.Log.Error("Failed to create AI context", "error", err)
 		return r.SendErrorEnvelope(fasthttp.StatusInternalServerError, "Failed to create AI context", nil, "")
 	}
+	ctx.IsEnabled = isEnabled
 
 	// Invalidate cache
 	a.InvalidateAIContextsCache(orgID)
