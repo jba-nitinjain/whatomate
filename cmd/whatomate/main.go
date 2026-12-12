@@ -955,6 +955,8 @@ func setupRoutes(g *fastglue.Fastglue, app *handlers.App, lo logf.Logger, basePa
 	g.GET("/api/settings/meta-onboarding", app.GetMetaOnboardingConfig)
 	g.PUT("/api/settings/meta-onboarding", app.UpdateMetaOnboardingConfig)
 	g.GET("/api/settings/sso/{provider}/callback-url", app.GetSSOCallbackURL)
+	g.GET("/api/settings/sso-policy", app.GetSSOPolicy)
+	g.PUT("/api/settings/sso-policy", app.UpdateSSOPolicy)
 
 	// Webhooks
 	g.GET("/api/webhooks", app.ListWebhooks)
