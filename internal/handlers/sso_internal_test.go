@@ -3,7 +3,7 @@ package handlers
 import (
 	"testing"
 
-	"github.com/shridarpatil/whatomate/internal/models"
+	"github.com/nikyjain/whatomate/internal/models"
 	"github.com/stretchr/testify/assert"
 )
 
