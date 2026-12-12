@@ -636,3 +636,140 @@ func TestApp_GetOrgCallingConfig_NonExistentOrg(t *testing.T) {
 	assert.Equal(t, 3600, maxDuration)
 	assert.Equal(t, 60, transferTimeout)
 }
+
+// --- Organization logo ---
+
+const testLogo = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUg=="
+
+func TestApp_UpdateOrganizationSettings_Logo(t *testing.T) {
+	t.Parallel()
+
+	app := newTestApp(t)
+	org := testutil.CreateTestOrganization(t, app.DB)
+	role := testutil.CreateTestRoleWithKeys(t, app.DB, org.ID, "settings-writer", []string{"settings.general:read", "settings.general:write"})
+	user := testutil.CreateTestUser(t, app.DB, org.ID, testutil.WithRoleID(&role.ID))
+
+	// Upload
+	req := testutil.NewJSONRequest(t, map[string]any{"logo": testLogo})
+	testutil.SetAuthContext(req, org.ID, user.ID)
+	require.NoError(t, app.UpdateOrganizationSettings(req))
+	require.Equal(t, fasthttp.StatusOK, testutil.GetResponseStatusCode(req))
+
+	// Returned by settings and the current-organization endpoint
+	req = testutil.NewGETRequest(t)
+	testutil.SetAuthContext(req, org.ID, user.ID)
+	require.NoError(t, app.GetOrganizationSettings(req))
+	var settings struct {
+		Data struct {
+			Settings struct {
+				Logo string `json:"logo"`
+			} `json:"settings"`
+		} `json:"data"`
+	}
+	require.NoError(t, json.Unmarshal(testutil.GetResponseBody(req), &settings))
+	assert.Equal(t, testLogo, settings.Data.Settings.Logo)
+
+	req = testutil.NewGETRequest(t)
+	testutil.SetAuthContext(req, org.ID, user.ID)
+	require.NoError(t, app.GetCurrentOrganization(req))
+	var current struct {
+		Data handlers.OrganizationResponse `json:"data"`
+	}
+	require.NoError(t, json.Unmarshal(testutil.GetResponseBody(req), &current))
+	assert.Equal(t, testLogo, current.Data.Logo)
+
+	// Remove
+	req = testutil.NewJSONRequest(t, map[string]any{"logo": ""})
+	testutil.SetAuthContext(req, org.ID, user.ID)
+	require.NoError(t, app.UpdateOrganizationSettings(req))
+	require.Equal(t, fasthttp.StatusOK, testutil.GetResponseStatusCode(req))
+	var updated models.Organization
+	require.NoError(t, app.DB.Where("id = ?", org.ID).First(&updated).Error)
+	_, has := updated.Settings["logo"]
+	assert.False(t, has)
+}
+
+func TestApp_UpdateOrganizationSettings_LogoInvalid(t *testing.T) {
+	t.Parallel()
+
+	app := newTestApp(t)
+	org := testutil.CreateTestOrganization(t, app.DB)
+	role := testutil.CreateTestRoleWithKeys(t, app.DB, org.ID, "settings-writer", []string{"settings.general:write"})
+	user := testutil.CreateTestUser(t, app.DB, org.ID, testutil.WithRoleID(&role.ID))
+
+	req := testutil.NewJSONRequest(t, map[string]any{"logo": "data:image/svg+xml;base64,PHN2Zz4="})
+	testutil.SetAuthContext(req, org.ID, user.ID)
+	require.NoError(t, app.UpdateOrganizationSettings(req))
+	assert.Equal(t, fasthttp.StatusBadRequest, testutil.GetResponseStatusCode(req))
+}
+
+func TestApp_UpdateOrganizationSettings_LogoNeedsPermission(t *testing.T) {
+	t.Parallel()
+
+	app := newTestApp(t)
+	org := testutil.CreateTestOrganization(t, app.DB)
+	role := testutil.CreateTestRoleWithKeys(t, app.DB, org.ID, "settings-reader", []string{"settings.general:read"})
+	user := testutil.CreateTestUser(t, app.DB, org.ID, testutil.WithRoleID(&role.ID))
+
+	req := testutil.NewJSONRequest(t, map[string]any{"logo": testLogo})
+	testutil.SetAuthContext(req, org.ID, user.ID)
+	require.NoError(t, app.UpdateOrganizationSettings(req))
+	assert.Equal(t, fasthttp.StatusForbidden, testutil.GetResponseStatusCode(req))
+
+	var unchanged models.Organization
+	require.NoError(t, app.DB.Where("id = ?", org.ID).First(&unchanged).Error)
+	assert.Empty(t, unchanged.Settings["logo"])
+}
+
+// settingsWriter creates a user whose role has settings.general:write.
+func settingsWriter(t *testing.T, app *handlers.App, orgID uuid.UUID, key string) *models.User {
+	t.Helper()
+	role := testutil.CreateTestRoleWithKeys(t, app.DB, orgID, "settings-writer-"+key, []string{"settings.general:read", "settings.general:write"})
+	return testutil.CreateTestUser(t, app.DB, orgID, testutil.WithEmail(testutil.UniqueEmail(key)), testutil.WithRoleID(&role.ID))
+}
+
+func TestApp_UpdateOrganizationSettings_RequiresWritePermission(t *testing.T) {
+	t.Parallel()
+
+	bodies := map[string]map[string]any{
+		"name":          {"name": "Hijacked"},
+		"timezone":      {"timezone": "Asia/Tokyo"},
+		"mask_phone":    {"mask_phone_numbers": false},
+		"calling":       {"calling_enabled": true},
+		"call_duration": {"max_call_duration": 10},
+	}
+	for name, body := range bodies {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			app := newTestApp(t)
+			org := testutil.CreateTestOrganization(t, app.DB)
+			role := testutil.CreateTestRoleWithKeys(t, app.DB, org.ID, "settings-reader", []string{"settings.general:read"})
+			user := testutil.CreateTestUser(t, app.DB, org.ID, testutil.WithRoleID(&role.ID))
+
+			req := testutil.NewJSONRequest(t, body)
+			testutil.SetAuthContext(req, org.ID, user.ID)
+			require.NoError(t, app.UpdateOrganizationSettings(req))
+			assert.Equal(t, fasthttp.StatusForbidden, testutil.GetResponseStatusCode(req))
+
+			var unchanged models.Organization
+			require.NoError(t, app.DB.Where("id = ?", org.ID).First(&unchanged).Error)
+			assert.Equal(t, org.Name, unchanged.Name)
+			assert.Nil(t, unchanged.Settings["timezone"])
+			assert.Nil(t, unchanged.Settings["calling_enabled"])
+		})
+	}
+}
+
+func TestApp_UpdateOrganizationSettings_MetaCredsOnlyNeedAccountsWrite(t *testing.T) {
+	t.Parallel()
+
+	app := newTestApp(t)
+	org := testutil.CreateTestOrganization(t, app.DB)
+	role := testutil.CreateTestRoleWithKeys(t, app.DB, org.ID, "accounts-writer", []string{"accounts:read", "accounts:write"})
+	user := testutil.CreateTestUser(t, app.DB, org.ID, testutil.WithRoleID(&role.ID))
+
+	req := testutil.NewJSONRequest(t, map[string]any{"meta_app_id": "123"})
+	testutil.SetAuthContext(req, org.ID, user.ID)
+	require.NoError(t, app.UpdateOrganizationSettings(req))
+	assert.Equal(t, fasthttp.StatusOK, testutil.GetResponseStatusCode(req))
+}

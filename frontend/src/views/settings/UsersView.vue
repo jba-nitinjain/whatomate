@@ -124,14 +124,13 @@ const { isRefreshing: isRefreshingView, refreshNow } = useViewRefresh(fetchUsers
 async function createUser() {
   if (!formData.value.email.trim() || !formData.value.full_name.trim()) { toast.error(t('users.fillEmailName')); return }
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.value.email.trim())) { toast.error(t('validation.email')); return }
-  if (!formData.value.password.trim()) { toast.error(t('users.passwordRequired')); return }
   if (!formData.value.role_id) { toast.error(t('users.selectRoleRequired')); return }
 
   isSubmitting.value = true
   try {
     await usersStore.createUser({
       email: formData.value.email,
-      password: formData.value.password,
+      password: formData.value.password.trim() ? formData.value.password : undefined,
       full_name: formData.value.full_name,
       role_id: formData.value.role_id || undefined,
       is_super_admin: isSuperAdmin.value && formData.value.is_super_admin ? true : undefined,
@@ -327,7 +326,7 @@ async function copyInviteLink() {
       <div class="space-y-4">
         <div class="space-y-2"><Label for="full_name">{{ $t('users.fullName') }} <span class="text-destructive">*</span></Label><Input id="full_name" v-model="formData.full_name" :placeholder="$t('users.fullNamePlaceholder')" /></div>
         <div class="space-y-2"><Label for="email">{{ $t('common.email') }} <span class="text-destructive">*</span></Label><Input id="email" v-model="formData.email" type="email" :placeholder="$t('users.emailPlaceholder')" /></div>
-        <div class="space-y-2"><Label for="password">{{ $t('users.password') }} <span class="text-destructive">*</span></Label><Input id="password" v-model="formData.password" type="password" :placeholder="$t('users.passwordPlaceholder')" /></div>
+        <div class="space-y-2"><Label for="password">{{ $t('users.password') }} <span class="text-xs text-muted-foreground">{{ $t('users.passwordOptional') }}</span></Label><Input id="password" v-model="formData.password" type="password" :placeholder="$t('users.passwordPlaceholder')" /><p class="text-xs text-muted-foreground">{{ $t('users.passwordOptionalHint') }}</p></div>
         <div class="space-y-2">
           <Label for="role">{{ $t('users.role') }} <span class="text-destructive">*</span></Label>
           <Select v-model="formData.role_id">

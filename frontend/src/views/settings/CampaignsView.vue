@@ -43,6 +43,7 @@ import {
   TooltipTrigger,
 } from '@/components/ui/tooltip'
 import { campaignsService, templatesService, accountsService, contactsService, tagsService, type Tag } from '@/services/api'
+import { fetchAllTemplates } from '@/lib/fetchAllTemplates'
 import { wsService } from '@/services/websocket'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { toast } from 'vue-sonner'
@@ -784,9 +785,7 @@ watch([filterStatus, selectedRange], () => {
 
 async function fetchTemplates(account?: string) {
   try {
-    const response = await templatesService.list(account ? { account } : undefined)
-    const data = (response.data as any).data || response.data
-    templates.value = data.templates || []
+    templates.value = await fetchAllTemplates(account)
   } catch (error) {
     console.error('Failed to fetch templates:', error)
     templates.value = []

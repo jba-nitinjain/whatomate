@@ -646,7 +646,7 @@ func (a *App) CreateKeywordRule(r *fastglue.Request) error {
 		ResponseType    models.ResponseType `json:"response_type"`
 		ResponseContent map[string]any      `json:"response_content"`
 		Priority        int                 `json:"priority"`
-		Enabled         bool                `json:"enabled"`
+		Enabled         *bool               `json:"enabled"`
 	}
 
 	if err := json.Unmarshal(r.RequestCtx.PostBody(), &req); err != nil {
@@ -668,6 +668,9 @@ func (a *App) CreateKeywordRule(r *fastglue.Request) error {
 		req.Name = req.Keywords[0]
 	}
 
+	// Omitted "enabled" keeps the model default of true; false is honoured.
+	isEnabled := boolOrTrue(req.Enabled)
+
 	rule := models.KeywordRule{
 		BaseModel:       models.BaseModel{ID: uuid.New()},
 		OrganizationID:  orgID,
@@ -677,15 +680,16 @@ func (a *App) CreateKeywordRule(r *fastglue.Request) error {
 		ResponseType:    req.ResponseType,
 		ResponseContent: models.JSONB(req.ResponseContent),
 		Priority:        req.Priority,
-		IsEnabled:       req.Enabled,
+		IsEnabled:       isEnabled,
 		CreatedByID:     &userID,
 		UpdatedByID:     &userID,
 	}
 
-	if err := a.DB.Create(&rule).Error; err != nil {
+	if err := createWithFlag(a.DB, &rule, "is_enabled", isEnabled); err != nil {
 		a.Log.Error("Failed to create keyword rule", "error", err)
 		return r.SendErrorEnvelope(fasthttp.StatusInternalServerError, "Failed to create keyword rule", nil, "")
 	}
+	rule.IsEnabled = isEnabled
 
 	// Invalidate cache
 	a.InvalidateKeywordRulesCache(orgID)
@@ -1060,6 +1064,9 @@ func (a *App) CreateChatbotFlow(r *fastglue.Request) error {
 		return r.SendErrorEnvelope(fasthttp.StatusBadRequest, err.Error(), nil, "")
 	}
 
+	// Pointer so an omitted "enabled" keeps the model default of true.
+	isEnabled := boolOrTrue(req.Enabled)
+
 	// Use transaction for flow + steps
 	tx := a.DB.Begin()
 
@@ -1077,7 +1084,7 @@ func (a *App) CreateChatbotFlow(r *fastglue.Request) error {
 		CompletionConfig:  models.JSONB(req.CompletionConfig),
 		PanelConfig:       models.JSONB(req.PanelConfig),
 		CanvasLayout:      models.JSONB(req.CanvasLayout),
-		IsEnabled:         req.Enabled == nil || *req.Enabled,
+		IsEnabled:         isEnabled,
 		CreatedByID:       &userID,
 		UpdatedByID:       &userID,
 
@@ -1088,11 +1095,14 @@ func (a *App) CreateChatbotFlow(r *fastglue.Request) error {
 		InitialStoreAs:         strings.TrimSpace(req.InitialStoreAs),
 	}
 
-	if err := tx.Create(&flow).Error; err != nil {
+	// GORM turns a false IsEnabled into the column default (true) on insert;
+	// createWithFlag keeps a disabled flow disabled inside this transaction.
+	if err := createWithFlag(tx, &flow, "is_enabled", isEnabled); err != nil {
 		tx.Rollback()
 		a.Log.Error("Failed to create flow", "error", err)
 		return r.SendErrorEnvelope(fasthttp.StatusInternalServerError, "Failed to create flow", nil, "")
 	}
+	flow.IsEnabled = isEnabled
 
 	// Create steps
 	for i, stepReq := range req.Steps {
@@ -1523,6 +1533,110 @@ func (a *App) DeleteChatbotFlow(r *fastglue.Request) error {
 	})
 }
 
+// DuplicateChatbotFlow creates a copy of an existing chatbot flow.
+//
+// The copy is created DISABLED so it cannot compete with the source flow for
+// the same trigger keywords until the user has reviewed it. This mirrors
+// DuplicateFlow, which creates WhatsApp flow copies in DRAFT status.
+func (a *App) DuplicateChatbotFlow(r *fastglue.Request) error {
+	orgID, userID, err := a.requireAuth(r, models.ResourceFlowsChatbot, models.ActionWrite)
+	if err != nil {
+		return nil
+	}
+
+	id, err := parsePathUUID(r, "id", "flow")
+	if err != nil {
+		return nil
+	}
+
+	src, err := findByIDAndOrg[models.ChatbotFlow](
+		a.DB.Preload("Steps", func(db *gorm.DB) *gorm.DB { return db.Order("step_order ASC") }),
+		r, id, orgID, "Flow")
+	if err != nil {
+		return nil
+	}
+
+	newFlow := models.ChatbotFlow{
+		BaseModel:      models.BaseModel{ID: uuid.New()},
+		OrganizationID: orgID,
+		Name:           src.Name + " (Copy)",
+		// Disabled on purpose: an enabled copy would share the source's
+		// trigger keywords and make keyword routing ambiguous.
+		IsEnabled:          false,
+		WhatsAppAccount:    src.WhatsAppAccount,
+		Description:        src.Description,
+		TriggerKeywords:    src.TriggerKeywords,
+		TriggerButtonID:    src.TriggerButtonID,
+		InitialMessage:     src.InitialMessage,
+		InitialMessageType: src.InitialMessageType,
+		InitialTemplateID:  src.InitialTemplateID,
+		CompletionMessage:  src.CompletionMessage,
+		OnCompleteAction:   src.OnCompleteAction,
+		CompletionConfig:   src.CompletionConfig,
+		TimeoutMessage:     src.TimeoutMessage,
+		CancelKeywords:     src.CancelKeywords,
+		PanelConfig:        src.PanelConfig,
+		CanvasLayout:       src.CanvasLayout,
+		Graph:              src.Graph,
+		CreatedByID:        &userID,
+		UpdatedByID:        &userID,
+
+		InitialMediaType:       src.InitialMediaType,
+		InitialMediaURL:        src.InitialMediaURL,
+		InitialButtons:         src.InitialButtons,
+		InitialConditionalNext: src.InitialConditionalNext,
+		InitialStoreAs:         src.InitialStoreAs,
+	}
+
+	tx := a.DB.Begin()
+	if err := tx.Create(&newFlow).Error; err != nil {
+		tx.Rollback()
+		a.Log.Error("Failed to duplicate chatbot flow", "error", err, "source_flow_id", id)
+		return r.SendErrorEnvelope(fasthttp.StatusInternalServerError, "Failed to duplicate flow", nil, "")
+	}
+
+	// IsEnabled is tagged `gorm:"default:true"`, and GORM omits zero-value
+	// fields that carry a default - so the false set above is written as the
+	// column default (true). Force it within the same transaction so the copy
+	// is never briefly visible as an enabled flow.
+	if err := tx.Model(&newFlow).Update("is_enabled", false).Error; err != nil {
+		tx.Rollback()
+		a.Log.Error("Failed to disable duplicated flow", "error", err, "new_flow_id", newFlow.ID)
+		return r.SendErrorEnvelope(fasthttp.StatusInternalServerError, "Failed to duplicate flow", nil, "")
+	}
+
+	// The step engine runs every flow, so the copy needs its own steps.
+	for _, srcStep := range src.Steps {
+		step := srcStep
+		step.BaseModel = models.BaseModel{ID: uuid.New()}
+		step.FlowID = newFlow.ID
+		if err := tx.Create(&step).Error; err != nil {
+			tx.Rollback()
+			a.Log.Error("Failed to duplicate flow step", "error", err, "source_flow_id", id)
+			return r.SendErrorEnvelope(fasthttp.StatusInternalServerError, "Failed to duplicate flow", nil, "")
+		}
+	}
+
+	if err := tx.Commit().Error; err != nil {
+		a.Log.Error("Failed to commit flow duplicate", "error", err, "source_flow_id", id)
+		return r.SendErrorEnvelope(fasthttp.StatusInternalServerError, "Failed to duplicate flow", nil, "")
+	}
+	newFlow.IsEnabled = false
+
+	// Invalidate cache
+	a.InvalidateChatbotFlowsCache(orgID)
+
+	a.logAudit(orgID, userID,
+		"chatbot_flow", newFlow.ID, models.AuditActionCreated, nil, &newFlow)
+
+	a.Log.Info("Chatbot flow duplicated", "source_flow_id", id, "new_flow_id", newFlow.ID)
+
+	return r.SendEnvelope(map[string]any{
+		"id":      newFlow.ID.String(),
+		"message": "Flow duplicated successfully",
+	})
+}
+
 // ListAIContexts lists all AI contexts
 func (a *App) ListAIContexts(r *fastglue.Request) error {
 	orgID, _, err := a.requireAuth(r, models.ResourceChatbotAI, models.ActionRead)
@@ -1591,7 +1705,7 @@ func (a *App) CreateAIContext(r *fastglue.Request) error {
 		StaticContent   string             `json:"static_content"`
 		ApiConfig       models.JSONB       `json:"api_config"`
 		Priority        int                `json:"priority"`
-		Enabled         bool               `json:"enabled"`
+		Enabled         *bool              `json:"enabled"`
 	}
 
 	if err := json.Unmarshal(r.RequestCtx.PostBody(), &req); err != nil {
@@ -1605,6 +1719,9 @@ func (a *App) CreateAIContext(r *fastglue.Request) error {
 		req.ContextType = models.ContextTypeStatic
 	}
 
+	// Omitted "enabled" keeps the model default of true; false is honoured.
+	isEnabled := boolOrTrue(req.Enabled)
+
 	ctx := models.AIContext{
 		BaseModel:       models.BaseModel{ID: uuid.New()},
 		OrganizationID:  orgID,
@@ -1614,15 +1731,16 @@ func (a *App) CreateAIContext(r *fastglue.Request) error {
 		StaticContent:   req.StaticContent,
 		ApiConfig:       req.ApiConfig,
 		Priority:        req.Priority,
-		IsEnabled:       req.Enabled,
+		IsEnabled:       isEnabled,
 		CreatedByID:     &userID,
 		UpdatedByID:     &userID,
 	}
 
-	if err := a.DB.Create(&ctx).Error; err != nil {
+	if err := createWithFlag(a.DB, &ctx, "is_enabled", isEnabled); err != nil {
 		a.Log.Error("Failed to create AI context", "error", err)
 		return r.SendErrorEnvelope(fasthttp.StatusInternalServerError, "Failed to create AI context", nil, "")
 	}
+	ctx.IsEnabled = isEnabled
 
 	// Invalidate cache
 	a.InvalidateAIContextsCache(orgID)

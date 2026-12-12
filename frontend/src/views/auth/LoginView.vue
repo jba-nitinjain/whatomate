@@ -27,6 +27,11 @@ const password = ref('')
 const isLoading = ref(false)
 const ssoProviders = ref<SSOProvider[]>([])
 
+// Injected by the server from [app] name / logo_url (absent in vite dev).
+const branding = window.__BRANDING__ ?? {}
+const brandName = (branding.name ?? '').trim()
+const brandLogo = (branding.logo_url ?? '').trim()
+
 // SSO provider icons (using simple SVG paths)
 const providerIcons: Record<string, string> = {
   google: 'M12.545,10.239v3.821h5.445c-0.712,2.315-2.647,3.972-5.445,3.972c-3.332,0-6.033-2.701-6.033-6.032s2.701-6.032,6.033-6.032c1.498,0,2.866,0.549,3.921,1.453l2.814-2.814C17.503,2.988,15.139,2,12.545,2C7.021,2,2.543,6.477,2.543,12s4.478,10,10.002,10c8.396,0,10.249-7.85,9.426-11.748L12.545,10.239z',
@@ -96,11 +101,12 @@ const initiateSSO = (provider: string) => {
     <div class="w-full max-w-md rounded-2xl border border-white/[0.08] bg-white/[0.02] backdrop-blur light:bg-white light:border-gray-200 light:shadow-xl">
       <div class="p-8 space-y-1 text-center">
         <div class="flex justify-center mb-4">
-          <div class="h-12 w-12 rounded-xl bg-gradient-to-br from-emerald-500 to-green-600 flex items-center justify-center shadow-lg shadow-emerald-500/20">
+          <img v-if="brandLogo" :src="brandLogo" :alt="brandName || 'Logo'" class="h-12 max-w-[12rem] object-contain" />
+          <div v-else class="h-12 w-12 rounded-xl bg-gradient-to-br from-emerald-500 to-green-600 flex items-center justify-center shadow-lg shadow-emerald-500/20">
             <MessageSquare class="h-7 w-7 text-white" />
           </div>
         </div>
-        <h2 class="text-2xl font-bold text-white light:text-gray-900">{{ $t('auth.welcomeTitle') }}</h2>
+        <h2 class="text-2xl font-bold text-white light:text-gray-900">{{ brandName ? $t('auth.welcomeToName', { name: brandName }) : $t('auth.welcomeTitle') }}</h2>
         <p class="text-white/50 light:text-gray-500">
           {{ $t('auth.welcomeSubtitle') }}
         </p>

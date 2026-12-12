@@ -1257,7 +1257,7 @@ func (a *App) AssignContact(r *fastglue.Request) error {
 	// If assigning to a user, verify they exist in the same org
 	if req.UserID != nil {
 		var user models.User
-		if err := a.DB.Where("id = ? AND organization_id = ?", req.UserID, orgID).First(&user).Error; err != nil {
+		if err := models.ActiveUsersInOrganization(a.DB, orgID).Where("id = ?", req.UserID).First(&user).Error; err != nil {
 			return r.SendErrorEnvelope(fasthttp.StatusBadRequest, "User not found", nil, "")
 		}
 	}
@@ -1553,6 +1553,7 @@ type UpdateContactRequest struct {
 	AssignedUserID     *uuid.UUID      `json:"assigned_user_id"`
 	IsActive           *bool           `json:"is_active"`
 	ClearAssignedAgent *bool           `json:"clear_assigned_agent"`
+	MarketingOptOut    *bool           `json:"marketing_opt_out"`
 }
 
 // UpdateContact updates an existing contact
@@ -1610,11 +1611,14 @@ func (a *App) UpdateContact(r *fastglue.Request) error {
 	if req.Metadata != nil {
 		updates["metadata"] = models.JSONB(*req.Metadata)
 	}
+	if req.MarketingOptOut != nil {
+		updates["marketing_opt_out"] = *req.MarketingOptOut
+	}
 	if req.ClearAssignedAgent != nil && *req.ClearAssignedAgent {
 		updates["assigned_user_id"] = nil
 	} else if req.AssignedUserID != nil {
 		var user models.User
-		if err := a.DB.Where("id = ? AND organization_id = ?", req.AssignedUserID, orgID).First(&user).Error; err != nil {
+		if err := models.ActiveUsersInOrganization(a.DB, orgID).Where("id = ?", req.AssignedUserID).First(&user).Error; err != nil {
 			return r.SendErrorEnvelope(fasthttp.StatusBadRequest, "Assigned user not found", nil, "")
 		}
 		updates["assigned_user_id"] = req.AssignedUserID

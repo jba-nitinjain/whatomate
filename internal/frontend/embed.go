@@ -1,8 +1,8 @@
 package frontend
 
 import (
-	"encoding/json"
 	"embed"
+	"encoding/json"
 	"fmt"
 	"io/fs"
 	"net/http"
@@ -49,7 +49,14 @@ type RollbarRuntimeConfig struct {
 
 // RuntimeConfig contains frontend runtime settings injected into index.html.
 type RuntimeConfig struct {
-	Rollbar RollbarRuntimeConfig `json:"rollbar"`
+	Rollbar  RollbarRuntimeConfig `json:"rollbar"`
+	Branding Branding             `json:"-"`
+}
+
+// Branding is injected into index.html as window.__BRANDING__ for the login page.
+type Branding struct {
+	Name    string `json:"name"`
+	LogoURL string `json:"logo_url"`
 }
 
 // Handler returns a fasthttp handler that serves the embedded frontend files
@@ -91,6 +98,13 @@ func Handler(basePath string, runtimeConfig RuntimeConfig) fasthttp.RequestHandl
 		basePath,
 		runtimeJSON,
 	)
+	// json.Marshal escapes <, > and &, so config values cannot break out of the script tag.
+	brandingJSON, err := json.Marshal(runtimeConfig.Branding)
+	if err != nil {
+		return notEmbeddedHandler("Failed to encode branding: " + err.Error())
+	}
+	runtimeScript = strings.Replace(runtimeScript, "</script></head>",
+		fmt.Sprintf(" window.__BRANDING__ = %s;</script></head>", brandingJSON), 1)
 	cachedIndexHTML = []byte(strings.Replace(modifiedHTML, "</head>", runtimeScript, 1))
 
 	// Create file server

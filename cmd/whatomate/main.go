@@ -4,7 +4,6 @@ import (
 	"context"
 	"flag"
 	"fmt"
-	"net/http"
 	"os"
 	"os/signal"
 	"strings"
@@ -21,6 +20,7 @@ import (
 	"github.com/nikyjain/whatomate/internal/middleware"
 	"github.com/nikyjain/whatomate/internal/observability"
 	"github.com/nikyjain/whatomate/internal/queue"
+	"github.com/nikyjain/whatomate/internal/safehttp"
 	"github.com/nikyjain/whatomate/internal/storage"
 	"github.com/nikyjain/whatomate/internal/tts"
 	"github.com/nikyjain/whatomate/internal/websocket"
@@ -205,15 +205,10 @@ func runServer(args []string) {
 
 	// Initialize app with dependencies
 	// Shared HTTP client with connection pooling for external API calls
-	httpClient := &http.Client{
-		Timeout: 30 * time.Second,
-		Transport: &http.Transport{
-			DialContext:         handlers.SSRFSafeDialer(),
-			MaxIdleConns:        100,
-			MaxIdleConnsPerHost: 10,
-			IdleConnTimeout:     90 * time.Second,
-		},
-	}
+	// Shared client for outgoing calls. Its dialer refuses private and
+	// reserved addresses unless listed in server.outbound_allow_cidrs, because
+	// webhook, custom action and SSO URLs come from users and org admins.
+	httpClient := safehttp.NewClient(cfg.Server.OutboundAllow, 30*time.Second)
 
 	app := &handlers.App{
 		Config:     cfg,
@@ -869,6 +864,7 @@ func setupRoutes(g *fastglue.Fastglue, app *handlers.App, lo logf.Logger, basePa
 	g.GET("/api/chatbot/flows/{id}", app.GetChatbotFlow)
 	g.PUT("/api/chatbot/flows/{id}", app.UpdateChatbotFlow)
 	g.DELETE("/api/chatbot/flows/{id}", app.DeleteChatbotFlow)
+	g.POST("/api/chatbot/flows/{id}/duplicate", app.DuplicateChatbotFlow)
 
 	// AI Contexts
 	g.GET("/api/chatbot/ai-contexts", app.ListAIContexts)
@@ -954,6 +950,9 @@ func setupRoutes(g *fastglue.Fastglue, app *handlers.App, lo logf.Logger, basePa
 	g.DELETE("/api/settings/sso/{provider}", app.DeleteSSOProvider)
 	g.GET("/api/settings/meta-onboarding", app.GetMetaOnboardingConfig)
 	g.PUT("/api/settings/meta-onboarding", app.UpdateMetaOnboardingConfig)
+	g.GET("/api/settings/sso/{provider}/callback-url", app.GetSSOCallbackURL)
+	g.GET("/api/settings/sso-policy", app.GetSSOPolicy)
+	g.PUT("/api/settings/sso-policy", app.UpdateSSOPolicy)
 
 	// Webhooks
 	g.GET("/api/webhooks", app.ListWebhooks)
@@ -1079,6 +1078,7 @@ func setupRoutes(g *fastglue.Fastglue, app *handlers.App, lo logf.Logger, basePa
 				Environment: strings.TrimSpace(cfg.Rollbar.Environment),
 				CodeVersion: Version,
 			},
+			Branding: frontend.Branding{Name: cfg.App.Name, LogoURL: cfg.App.LogoURL},
 		})
 		// Catch-all for frontend routes
 		g.GET("/{path:*}", func(r *fastglue.Request) error {

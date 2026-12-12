@@ -22,6 +22,10 @@ interface ImportMeta {
 
 interface Window {
   __BASE_PATH__?: string
+  __BRANDING__?: {
+    name?: string
+    logo_url?: string
+  }
   __ROLLBAR__?: {
     enabled?: boolean
     access_token?: string

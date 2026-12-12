@@ -35,9 +35,9 @@ const shouldShowSwitcher = computed(() =>
 // Build the org list depending on user type
 const orgList = computed(() => {
   if (isSuperAdmin.value) {
-    return organizationsStore.organizations.map(org => ({ id: org.id, name: org.name }))
+    return organizationsStore.organizations.map(org => ({ id: org.id, name: org.name, logo: org.logo }))
   }
-  return organizationsStore.myOrganizations.map(org => ({ id: org.organization_id, name: org.name }))
+  return organizationsStore.myOrganizations.map(org => ({ id: org.organization_id, name: org.name, logo: org.logo }))
 })
 
 const currentOrgId = computed(() => {
@@ -148,7 +148,8 @@ const refreshOrgs = async () => {
             :value="org.id"
           >
             <div class="flex items-center gap-2">
-              <Building2 class="h-3.5 w-3.5 text-muted-foreground" />
+              <img v-if="org.logo" :src="org.logo" alt="" class="h-3.5 w-3.5 rounded-sm object-contain" />
+              <Building2 v-else class="h-3.5 w-3.5 text-muted-foreground" />
               <span>{{ org.name }}</span>
             </div>
           </SelectItem>

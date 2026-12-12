@@ -185,7 +185,7 @@ export const usersService = {
   list: (params?: { search?: string; page?: number; limit?: number; role_id?: string; online_only?: boolean }) =>
     api.get('/users', { params }),
   get: (id: string) => api.get(`/users/${id}`),
-  create: (data: { email: string; password: string; full_name: string; role_id?: string }) =>
+  create: (data: { email: string; password?: string; full_name: string; role_id?: string }) =>
     api.post('/users', data),
   update: (id: string, data: { email?: string; password?: string; full_name?: string; role_id?: string; is_active?: boolean }) =>
     api.put(`/users/${id}`, data),
@@ -774,6 +774,7 @@ export const chatbotService = {
     });
   },
   deleteFlow: (id: string) => api.delete(`/chatbot/flows/${id}`),
+  duplicateFlow: (id: string) => api.post(`/chatbot/flows/${id}/duplicate`),
 
   // AI Contexts
   listAIContexts: (params?: { search?: string; page?: number; limit?: number }) =>
@@ -1123,6 +1124,7 @@ export const organizationService = {
     hold_music_file?: string;
     ringback_file?: string;
     message_retention_days?: number;
+    logo?: string;
   }) => api.put("/org/settings", data),
   uploadOrgAudio: (file: File, type: "hold_music" | "ringback") => {
     const formData = new FormData();
@@ -1139,6 +1141,7 @@ export interface Organization {
   name: string;
   slug?: string;
   created_at: string;
+  logo?: string;
 }
 
 // A user's membership in the current organisation. `user_id` is the key the

@@ -34,6 +34,7 @@ import {
   ShieldAlert,
 } from "lucide-vue-next";
 import { usersService, organizationService } from "@/services/api";
+import OrgLogoField from "@/components/settings/OrgLogoField.vue";
 
 const { t } = useI18n();
 const authStore = useAuthStore();
@@ -56,6 +57,10 @@ const settingsTabColumns = computed(() =>
 );
 
 // General Settings
+// Organization logo (data URL, "" = none) and its last saved value.
+const orgLogo = ref("");
+const savedOrgLogo = ref("");
+
 const generalSettings = ref({
   organization_name: "My Organization",
   default_timezone: "UTC",
@@ -118,6 +123,8 @@ onMounted(async () => {
         mask_phone_numbers: orgData.settings?.mask_phone_numbers || false,
         message_retention_days: orgData.settings?.message_retention_days || 0,
       };
+      orgLogo.value = orgData.settings?.logo || "";
+      savedOrgLogo.value = orgLogo.value;
       callingSettings.value = {
         calling_enabled: orgData.settings?.calling_enabled || false,
         max_call_duration: orgData.settings?.max_call_duration || 300,
@@ -153,7 +160,10 @@ async function saveGeneralSettings() {
       date_format: generalSettings.value.date_format,
       mask_phone_numbers: generalSettings.value.mask_phone_numbers,
       message_retention_days: generalSettings.value.message_retention_days || 0,
+      // Sent only when changed, so the data URL is not re-uploaded every save.
+      ...(orgLogo.value !== savedOrgLogo.value ? { logo: orgLogo.value } : {}),
     });
+    savedOrgLogo.value = orgLogo.value;
     toast.success(t("settings.generalSaved"));
     refreshActivityLog(generalLogKey);
   } catch (error) {
@@ -330,6 +340,7 @@ function togglePlayAudio(type: "hold_music" | "ringback") {
                     :placeholder="$t('settings.organizationPlaceholder')"
                   />
                 </div>
+                <OrgLogoField v-model="orgLogo" />
                 <div class="grid grid-cols-2 gap-4">
                   <div class="space-y-2">
                     <Label

@@ -29,6 +29,7 @@ interface SSOProvider {
   auth_url?: string
   token_url?: string
   user_info_url?: string
+  display_name?: string
 }
 
 interface ProviderConfig {
@@ -95,13 +96,17 @@ const editForm = ref({
   allowed_domains: '',
   auth_url: '',
   token_url: '',
-  user_info_url: ''
+  user_info_url: '',
+  display_name: ''
 })
 
 const currentProviderConfig = computed(() => providerConfigs[editingProvider.value])
 
-// Generate redirect URL for OAuth provider configuration
+// Redirect URL for OAuth provider configuration. The server's answer wins
+// (it honours server.public_url); the browser origin is the fallback.
+const serverRedirectUrl = ref('')
 const redirectUrl = computed(() => {
+  if (serverRedirectUrl.value) return serverRedirectUrl.value
   const baseUrl = window.location.origin
   const basePath = ((window as any).__BASE_PATH__ ?? import.meta.env.BASE_URL ?? '').replace(/\/$/, '')
   return `${baseUrl}${basePath}/api/auth/sso/${editingProvider.value}/callback`
@@ -115,6 +120,47 @@ function copyRedirectUrl() {
   setTimeout(() => {
     copiedRedirectUrl.value = false
   }, 2000)
+}
+
+async function fetchCallbackUrl(providerKey: string) {
+  serverRedirectUrl.value = ''
+  try {
+    const response = await api.get(`/settings/sso/${providerKey}/callback-url`)
+    const url = response.data?.data?.callback_url
+    if (editingProvider.value === providerKey && typeof url === 'string') {
+      serverRedirectUrl.value = url
+    }
+  } catch {
+    // Older servers lack this endpoint; the browser-built URL is used.
+  }
+}
+
+// Require SSO: block password login for everyone except admins.
+const ssoRequired = ref(false)
+const isSavingPolicy = ref(false)
+
+async function fetchSSOPolicy() {
+  try {
+    const response = await api.get('/settings/sso-policy')
+    ssoRequired.value = !!response.data?.data?.sso_required
+  } catch {
+    ssoRequired.value = false
+  }
+}
+
+async function updateSSOPolicy(value: boolean) {
+  const previous = ssoRequired.value
+  ssoRequired.value = value
+  isSavingPolicy.value = true
+  try {
+    await api.put('/settings/sso-policy', { sso_required: value })
+    toast.success(t('common.savedSuccess', { resource: t('sso.requireSso') }))
+  } catch (error) {
+    ssoRequired.value = previous
+    toast.error(getErrorMessage(error, t('common.failedSave', { resource: t('sso.requireSso') })))
+  } finally {
+    isSavingPolicy.value = false
+  }
 }
 
 async function fetchProviders() {
@@ -144,10 +190,12 @@ function openEditDialog(providerKey: string) {
     allowed_domains: existing?.allowed_domains || '',
     auth_url: existing?.auth_url || '',
     token_url: existing?.token_url || '',
-    user_info_url: existing?.user_info_url || ''
+    user_info_url: existing?.user_info_url || '',
+    display_name: existing?.display_name || ''
   }
 
   isEditDialogOpen.value = true
+  fetchCallbackUrl(providerKey)
 }
 
 async function saveProvider() {
@@ -191,6 +239,7 @@ async function saveProvider() {
       payload.auth_url = editForm.value.auth_url.trim()
       payload.token_url = editForm.value.token_url.trim()
       payload.user_info_url = editForm.value.user_info_url.trim()
+      payload.display_name = editForm.value.display_name.trim()
     }
 
     await api.put(`/settings/sso/${editingProvider.value}`, payload)
@@ -231,6 +280,7 @@ function getConfiguredProvider(providerKey: string): SSOProvider | undefined {
 
 onMounted(() => {
   fetchProviders()
+  fetchSSOPolicy()
 })
 </script>
 
@@ -260,6 +310,21 @@ onMounted(() => {
                 {{ $t('sso.configurationDesc') }}
               </p>
             </div>
+          </CardContent>
+        </Card>
+
+        <!-- Require SSO -->
+        <Card>
+          <CardContent class="flex items-center justify-between gap-4 pt-6">
+            <div>
+              <p class="text-sm font-medium">{{ $t('sso.requireSso') }}</p>
+              <p class="text-xs text-muted-foreground mt-0.5">{{ $t('sso.requireSsoDesc') }}</p>
+            </div>
+            <Switch
+              :checked="ssoRequired"
+              :disabled="isSavingPolicy"
+              @update:checked="updateSSOPolicy"
+            />
           </CardContent>
         </Card>
 
@@ -401,6 +466,16 @@ onMounted(() => {
 
           <!-- Custom Provider URLs -->
           <template v-if="editingProvider === 'custom'">
+            <div class="space-y-2">
+              <Label for="display_name">{{ $t('sso.buttonLabel') }}</Label>
+              <Input
+                id="display_name"
+                v-model="editForm.display_name"
+                maxlength="100"
+                :placeholder="$t('sso.buttonLabelPlaceholder')"
+              />
+              <p class="text-xs text-muted-foreground">{{ $t('sso.buttonLabelHint') }}</p>
+            </div>
             <div class="space-y-2">
               <Label for="auth_url">{{ $t('sso.authUrl') }}</Label>
               <Input
