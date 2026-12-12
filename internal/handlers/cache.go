@@ -321,6 +321,12 @@ func (a *App) InvalidateLeadSourceCache(pageID string) {
 	a.Redis.Del(ctx, cacheKey)
 }
 
+// webhookCache is used for caching since Secret has json:"-" tag
+type webhookCache struct {
+	models.Webhook
+	Secret string `json:"secret"`
+}
+
 // getWebhooksCached retrieves active webhooks for an organization from cache or database
 func (a *App) getWebhooksCached(orgID uuid.UUID) ([]models.Webhook, error) {
 	ctx := context.Background()
@@ -329,8 +335,13 @@ func (a *App) getWebhooksCached(orgID uuid.UUID) ([]models.Webhook, error) {
 	// Try cache first
 	cached, err := a.Redis.Get(ctx, cacheKey).Result()
 	if err == nil && cached != "" {
-		var webhooks []models.Webhook
-		if err := json.Unmarshal([]byte(cached), &webhooks); err == nil {
+		var cacheData []webhookCache
+		if err := json.Unmarshal([]byte(cached), &cacheData); err == nil {
+			webhooks := make([]models.Webhook, len(cacheData))
+			for i := range cacheData {
+				webhooks[i] = cacheData[i].Webhook
+				webhooks[i].Secret = cacheData[i].Secret
+			}
 			return webhooks, nil
 		}
 	}
@@ -341,8 +352,12 @@ func (a *App) getWebhooksCached(orgID uuid.UUID) ([]models.Webhook, error) {
 		return nil, err
 	}
 
-	// Cache the result
-	if data, err := json.Marshal(webhooks); err == nil {
+	// Cache the result (include Secret explicitly since it has json:"-")
+	cacheData := make([]webhookCache, len(webhooks))
+	for i := range webhooks {
+		cacheData[i] = webhookCache{Webhook: webhooks[i], Secret: webhooks[i].Secret}
+	}
+	if data, err := json.Marshal(cacheData); err == nil {
 		a.Redis.Set(ctx, cacheKey, data, webhooksCacheTTL)
 	}
 
