@@ -4,9 +4,10 @@ import (
 	"crypto/hmac"
 	"crypto/sha1" //nolint:gosec // SHA-1 is mandated by the coturn TURN REST API (RFC draft)
 	"encoding/base64"
-	"os"
 	"fmt"
+	"net/netip"
 	"net/url"
+	"os"
 	"strconv"
 	"strings"
 	"time"
@@ -15,6 +16,7 @@ import (
 	"github.com/knadh/koanf/providers/env"
 	"github.com/knadh/koanf/providers/file"
 	"github.com/knadh/koanf/v2"
+	"github.com/nikyjain/whatomate/internal/safehttp"
 )
 
 // Config holds all configuration for the application
@@ -131,6 +133,12 @@ type ServerConfig struct {
 	// reminders with media headers to work; requests that go through the API
 	// derive the base URL from the incoming request instead.
 	PublicURL string `koanf:"public_url"`
+
+	// OutboundAllowCIDRs are private ranges that user- or admin-supplied URLs
+	// (SSO identity providers, webhooks, custom actions) may still reach, e.g.
+	// a self-hosted IdP. Empty = public internet only. Parsed into OutboundAllow.
+	OutboundAllowCIDRs []string       `koanf:"outbound_allow_cidrs"`
+	OutboundAllow      []netip.Prefix `koanf:"-"`
 }
 
 type DatabaseConfig struct {
@@ -277,6 +285,12 @@ func Load(configPath string) (*Config, error) {
 		return nil, err
 	}
 	cfg.Server.PublicURL = publicURL
+
+	allow, err := safehttp.ParseCIDRs(cfg.Server.OutboundAllowCIDRs)
+	if err != nil {
+		return nil, fmt.Errorf("server.outbound_allow_cidrs: %w", err)
+	}
+	cfg.Server.OutboundAllow = allow
 
 	return &cfg, nil
 }
