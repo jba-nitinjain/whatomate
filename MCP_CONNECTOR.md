@@ -39,7 +39,8 @@ Create an API key in **Settings → API Keys**, then:
 claude mcp add --transport http whatomate https://<your-whatomate-host>/mcp --header "X-API-Key: whm_..."
 ```
 
-An API key is tied to one organisation; `whatomate_switch_organization` only works for claude.ai (OAuth) connections.
+The key is accepted either as `X-API-Key: whm_...` or as `Authorization: Bearer whm_...` (the form
+claude.ai's "API key" sign-in method sends). An API key is tied to one organisation; `whatomate_switch_organization` only works for claude.ai (OAuth) connections.
 
 ## Tools
 
@@ -73,6 +74,18 @@ An API key is tied to one organisation; `whatomate_switch_organization` only wor
 - Set `server.public_url` (env `WHATOMATE_SERVER__PUBLIC_URL`) to the public `https://` address. Without it
   the OAuth metadata is derived from the request's `Host` / `X-Forwarded-*` headers, and Whatomate logs a
   warning at startup when the connector is enabled in production.
+- The reverse proxy must forward **`/mcp`, `/oauth/*` and `/.well-known/oauth-*`** to Whatomate. Many
+  nginx setups keep a `location /.well-known/` block for Let's Encrypt that answers everything else under
+  `/.well-known/` with nginx's own 404. Claude then finds no OAuth metadata: the connector dialog offers
+  only "API key" and adding it fails with "doesn't seem to be a connector that Claude supports". Add,
+  before any other `/.well-known` block:
+
+  ```nginx
+  location ^~ /.well-known/oauth- { proxy_pass http://whatomate_upstream; proxy_set_header Host $host; proxy_set_header X-Forwarded-Proto $scheme; }
+  location = /.well-known/openid-configuration { proxy_pass http://whatomate_upstream; proxy_set_header Host $host; proxy_set_header X-Forwarded-Proto $scheme; }
+  ```
+
+  Check with `curl -i https://<host>/.well-known/oauth-protected-resource`: it must return JSON, not HTML.
 - Behind a reverse proxy, set `rate_limit.trust_proxy = true` (env `WHATOMATE_RATE_LIMIT__TRUST_PROXY=true`)
   so the per-IP registration limit sees the real client IP instead of the proxy's address.
 

@@ -128,4 +128,12 @@ func TestAPIKeyPath(t *testing.T) {
 	var out map[string]any
 	require.NoError(t, json.Unmarshal([]byte(text), &out))
 	assert.Equal(t, "api_key", out["connection"].(map[string]any)["type"])
+
+	// Claude's "API key" sign-in sends the key as Authorization: Bearer.
+	status, _ = mcpCall(t, s, "Authorization", "Bearer whm_"+uuid.NewString()[:32], `{"jsonrpc":"2.0","id":1,"method":"ping"}`)
+	assert.Equal(t, 401, status)
+	_, resp = mcpCall(t, s, "Authorization", "Bearer "+key, callToolMsg("whatomate_call", `{"method":"GET","path":"/api/contacts"}`))
+	text, isErr = toolText(t, resp)
+	require.False(t, isErr, text)
+	assert.Contains(t, text, a.Contact.PhoneNumber)
 }
