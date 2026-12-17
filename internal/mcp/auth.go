@@ -23,6 +23,7 @@ const (
 	refreshTokenPrefix = "wmcp_rt_"
 	authCodePrefix     = "wmcp_ac_"
 	clientIDPrefix     = "wmcp_c_"
+	apiKeyPrefix       = "whm_" // app API keys (Settings → API Keys)
 )
 
 var (
@@ -45,15 +46,7 @@ type Caller struct {
 // request must be answered with 401; the error says why.
 func (s *Server) authenticate(ctx *fasthttp.RequestCtx) (*Caller, error) {
 	if key := strings.TrimSpace(string(ctx.Request.Header.Peek("X-API-Key"))); key != "" {
-		id, ok := middleware.ValidateAPIKey(s.app.DB, key)
-		if !ok {
-			return nil, errInvalidAPIKey
-		}
-		c := &Caller{Kind: CallerAPIKey, UserID: id.UserID, APIKey: key}
-		if id.OrganizationID != nil {
-			c.OrgID = *id.OrganizationID
-		}
-		return c, nil
+		return s.apiKeyCaller(key)
 	}
 
 	auth := strings.TrimSpace(string(ctx.Request.Header.Peek("Authorization")))
@@ -65,6 +58,11 @@ func (s *Server) authenticate(ctx *fasthttp.RequestCtx) (*Caller, error) {
 		return nil, errInvalidToken
 	}
 	token = strings.TrimSpace(token)
+	// Claude's "API key" sign-in (and most MCP clients) send the key as
+	// "Authorization: Bearer whm_...": accept it exactly like X-API-Key.
+	if strings.HasPrefix(token, apiKeyPrefix) {
+		return s.apiKeyCaller(token)
+	}
 	if !strings.HasPrefix(token, accessTokenPrefix) {
 		return nil, errInvalidToken
 	}
@@ -85,11 +83,25 @@ func (s *Server) authenticate(ctx *fasthttp.RequestCtx) (*Caller, error) {
 	}, nil
 }
 
+// apiKeyCaller validates an app API key (from X-API-Key or a Bearer header).
+// The key is forwarded as X-API-Key on dispatch either way.
+func (s *Server) apiKeyCaller(key string) (*Caller, error) {
+	id, ok := middleware.ValidateAPIKey(s.app.DB, key)
+	if !ok {
+		return nil, errInvalidAPIKey
+	}
+	c := &Caller{Kind: CallerAPIKey, UserID: id.UserID, APIKey: key}
+	if id.OrganizationID != nil {
+		c.OrgID = *id.OrganizationID
+	}
+	return c, nil
+}
+
 // writeUnauthorized answers 401 with the RFC 9728 resource_metadata pointer so
 // MCP clients can discover the authorization server.
 func (s *Server) writeUnauthorized(ctx *fasthttp.RequestCtx, cause error) {
 	challenge := fmt.Sprintf(`Bearer resource_metadata="%s/.well-known/oauth-protected-resource"`, s.baseURL(ctx))
-	desc := "Authentication required: connect with OAuth or send an X-API-Key header"
+	desc := "Authentication required: connect with OAuth or send an API key (X-API-Key or Authorization: Bearer)"
 	if errors.Is(cause, errInvalidToken) {
 		challenge += `, error="invalid_token", error_description="The access token is invalid, expired or revoked"`
 		desc = cause.Error()
