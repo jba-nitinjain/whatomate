@@ -111,6 +111,7 @@ For external systems, `phone_number_id` is the simplest and safest option becaus
 - `template_name` is the simplest option
 - `template_id` can be used if your integration stores the local Whatomate template UUID
 - the template must exist in Whatomate and be approved
+- with several WhatsApp numbers, the same `template_name` can exist once per number; when the request names the sending number (`phone_number_id` or `account_name`), that number's copy is used, falling back to any template of that name in the organisation
 
 ### Dynamic parameters
 

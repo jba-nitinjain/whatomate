@@ -916,9 +916,12 @@ func (a *App) SendTemplateMessage(r *fastglue.Request) error {
 		}
 		template = *t
 	} else {
-		if err := a.DB.Where("name = ? AND organization_id = ?", req.TemplateName, orgID).First(&template).Error; err != nil {
+		wantAccount := a.requestedSendAccountName(orgID, req.PhoneNumberID, req.AccountName)
+		t, err := a.findTemplateByName(orgID, req.TemplateName, wantAccount)
+		if err != nil {
 			return r.SendErrorEnvelope(fasthttp.StatusNotFound, "Template not found", nil, "")
 		}
+		template = *t
 	}
 
 	// Check template is approved
