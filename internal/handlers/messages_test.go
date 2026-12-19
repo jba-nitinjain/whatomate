@@ -53,7 +53,7 @@ func newMockWhatsAppServer() *mockWhatsAppServer {
 
 		// Handle different endpoints
 		switch {
-		case r.URL.Path == "/v18.0/phone-123/messages" && r.Method == http.MethodPost:
+		case (r.URL.Path == "/v18.0/phone-123/messages" || r.URL.Path == "/v18.0/phone-456/messages") && r.Method == http.MethodPost:
 			m.handleMessages(w, r)
 		case r.URL.Path == "/v18.0/phone-123/media" && r.Method == http.MethodPost:
 			m.handleMediaUpload(w, r)

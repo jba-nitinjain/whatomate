@@ -1178,6 +1178,7 @@
     "subscribeFailed": "فشل الاشتراك",
     "subscribeError": "فشل الاشتراك في الويب هوك",
     "testNumber": "رقم الاختبار",
+    "phoneNumberUnknown": "يظهر رقم الهاتف بعد اختبار الاتصال",
     "webhookConfig": "إعدادات الويب هوك",
     "webhookConfigDesc": "قم بتكوين هذا الرابط في لوحة تحكم مطوري ميتا كرابط لرد الويب هوك:",
     "verifyToken": "رمز التحقق",

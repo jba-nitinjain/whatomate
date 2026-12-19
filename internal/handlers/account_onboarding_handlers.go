@@ -545,6 +545,7 @@ func (a *App) FinalizeWhatsAppOnboarding(r *fastglue.Request) error {
 
 	connectionStep := a.getOnboardingStepState(session, onboardingStepConnectionTest)
 	if connectionResult.Success {
+		a.saveAccountPhoneNumber(account, connectionResult.DisplayPhoneNumber)
 		connectionStep.Status = onboardingStateCompleted
 		connectionStep.Summary = "Connection test passed."
 	} else {

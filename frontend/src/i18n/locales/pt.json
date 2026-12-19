@@ -1401,6 +1401,7 @@
     "subscribeFailed": "Falha na assinatura",
     "subscribeError": "Falha ao assinar webhooks",
     "testNumber": "Teste de número",
+    "phoneNumberUnknown": "O número de telefone aparece após um teste de conexão",
     "webhookConfig": "Configuração de Webhook",
     "webhookConfigDesc": "Configure esta URL em seu Meta Developer Console como URL de callback do webhook:",
     "verifyToken": "Verificar Token",

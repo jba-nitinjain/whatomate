@@ -1625,6 +1625,7 @@
     "subscribeFailed": "Subscription failed",
     "subscribeError": "Failed to subscribe to webhooks",
     "testNumber": "Test Number",
+    "phoneNumberUnknown": "Phone number appears after a connection test",
     "webhookConfig": "Webhook Configuration",
     "webhookConfigDesc": "The Subscribe action wires this callback URL and each account's verify token into Meta automatically — no manual Developer Console setup needed. Shown here for reference:",
     "verifyToken": "Verify Token",

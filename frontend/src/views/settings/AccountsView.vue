@@ -376,6 +376,9 @@ async function testConnection(account: WhatsAppAccount) {
   try {
     const response = await api.post(`/accounts/${account.id}/test`);
     testResults.value[account.id] = response.data.data;
+    if (response.data.data.success && response.data.data.display_phone_number) {
+      account.phone_number = response.data.data.display_phone_number;
+    }
 
     if (response.data.data.success) {
       toast.success(t("accounts.connectionSuccess"));
@@ -687,6 +690,19 @@ const webhookUrl = window.location.origin + basePath + "/api/webhook";
                         {{ $t("accounts.coexistenceBadge") }}
                       </Badge>
                     </div>
+                    <p
+                      v-if="account.phone_number"
+                      class="mt-1 text-sm font-medium text-white/80 light:text-gray-700"
+                      data-testid="account-phone-number"
+                    >
+                      {{ account.phone_number }}
+                    </p>
+                    <p
+                      v-else
+                      class="mt-1 text-xs text-white/40 light:text-gray-400"
+                    >
+                      {{ $t("accounts.phoneNumberUnknown") }}
+                    </p>
 
                     <!-- Test Result -->
                     <div v-if="testResults[account.id]" class="mt-2 space-y-2">

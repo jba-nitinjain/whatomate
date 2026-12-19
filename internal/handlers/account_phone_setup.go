@@ -51,10 +51,11 @@ func (a *App) GetAccountPhoneStatus(r *fastglue.Request) error {
 	if _, _, err := a.requireAuth(r, models.ResourceAccounts, models.ActionRead); err != nil {
 		return nil
 	}
-	waAccount, err := a.resolveWhatsAppAccountForPhoneSetup(r)
+	account, err := a.resolveWhatsAppAccountModelForPhoneSetup(r)
 	if err != nil {
 		return nil
 	}
+	waAccount := a.toWhatsAppAccount(account)
 
 	status, err := a.WhatsApp.GetPhoneNumberStatus(context.Background(), waAccount)
 	if err != nil {
@@ -63,6 +64,7 @@ func (a *App) GetAccountPhoneStatus(r *fastglue.Request) error {
 	}
 
 	isTestNumber := status.AccountMode == "SANDBOX" || strings.EqualFold(status.VerifiedName, "Test Number")
+	a.saveAccountPhoneNumber(account, status.DisplayPhoneNumber)
 
 	return r.SendEnvelope(accountPhoneStatusResponse{
 		DisplayPhoneNumber:      status.DisplayPhoneNumber,

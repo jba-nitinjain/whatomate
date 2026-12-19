@@ -4,7 +4,9 @@ import (
 	"encoding/json"
 	"testing"
 
+	"github.com/google/uuid"
 	"github.com/nikyjain/whatomate/internal/handlers"
+	"github.com/nikyjain/whatomate/internal/models"
 	"github.com/nikyjain/whatomate/test/testutil"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -23,7 +25,19 @@ func TestApp_SendTemplateMessage_TemplateNameScopedToAccount(t *testing.T) {
 	adminRole := testutil.CreateAdminRole(t, app.DB, org.ID)
 	user := testutil.CreateTestUser(t, app.DB, org.ID, testutil.WithRoleID(&adminRole.ID))
 	accountA := createTestAccount(t, app, org.ID)
-	accountB := createTestAccount(t, app, org.ID)
+	// A second number in the same org needs its own phone ID.
+	accountB := &models.WhatsAppAccount{
+		BaseModel:          models.BaseModel{ID: uuid.New()},
+		OrganizationID:     org.ID,
+		Name:               "test-account-" + uuid.New().String()[:8],
+		PhoneID:            "phone-456",
+		BusinessID:         "business-123",
+		AccessToken:        "test-token",
+		WebhookVerifyToken: "webhook-token",
+		APIVersion:         "v18.0",
+		Status:             "active",
+	}
+	require.NoError(t, app.DB.Create(accountB).Error)
 
 	// Account A's copy is created first, so a name-only lookup finds it.
 	tplA := createTestTemplate(t, app, org.ID, accountA.Name)

@@ -231,6 +231,9 @@ func (a *App) UpdateAccount(r *fastglue.Request) error {
 		account.AppID = req.AppID
 	}
 	if req.PhoneID != "" {
+		if req.PhoneID != account.PhoneID {
+			account.PhoneNumber = "" // saved number belonged to the old phone ID
+		}
 		account.PhoneID = req.PhoneID
 	}
 	if req.BusinessID != "" {
@@ -363,6 +366,9 @@ func (a *App) TestAccountConnection(r *fastglue.Request) error {
 	}
 
 	result, err := a.runAccountConnectionCheck(account)
+	if err == nil && result.Success {
+		a.saveAccountPhoneNumber(account, result.DisplayPhoneNumber)
+	}
 	if err != nil {
 		a.Log.Error("Account test failed", "error", err, "account", account.Name)
 		return r.SendErrorEnvelope(fasthttp.StatusInternalServerError, "Failed to test account", nil, "")
@@ -409,6 +415,7 @@ func accountToResponse(acc models.WhatsAppAccount) AccountResponse {
 		Name:                           acc.Name,
 		AppID:                          acc.AppID,
 		PhoneID:                        acc.PhoneID,
+		PhoneNumber:                    acc.PhoneNumber,
 		BusinessID:                     acc.BusinessID,
 		WebhookVerifyToken:             acc.WebhookVerifyToken,
 		APIVersion:                     acc.APIVersion,
@@ -760,8 +767,14 @@ func (a *App) createOrUpdateAccount(ctx context.Context, orgID uuid.UUID, phoneI
 
 	account.OrganizationID = orgID
 	account.Name = name
+	if account.PhoneID != phoneID {
+		account.PhoneNumber = ""
+	}
 	account.PhoneID = phoneID
 	account.BusinessID = wabaID
+	if phoneInfo != nil && phoneInfo.DisplayPhoneNumber != "" {
+		account.PhoneNumber = phoneInfo.DisplayPhoneNumber
+	}
 	account.AccessToken = accessToken
 	account.AppSecret = appSecret
 	account.WebhookVerifyToken = webhookVerifyToken

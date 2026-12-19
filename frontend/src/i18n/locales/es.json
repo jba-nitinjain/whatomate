@@ -1284,6 +1284,7 @@
     "subscribeFailed": "Error en la suscripción",
     "subscribeError": "Error al suscribirse a webhooks",
     "testNumber": "Número de prueba",
+    "phoneNumberUnknown": "El número de teléfono aparece tras una prueba de conexión",
     "webhookConfig": "Configuración del webhook",
     "webhookConfigDesc": "La acción Suscribir configura esta URL de callback y el token de verificación de cada cuenta en Meta automáticamente — sin configuración manual en la Consola de desarrollador. Se muestra aquí como referencia:",
     "verifyToken": "Token de verificación",
